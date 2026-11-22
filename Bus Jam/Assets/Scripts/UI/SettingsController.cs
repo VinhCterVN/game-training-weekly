@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -5,9 +6,19 @@ namespace BusJam
 {
     public sealed class SettingsController : MonoBehaviour
     {
+        private const float MuteThreshold = 0.001f;
+
         [SerializeField] private Toggle sound;
         [SerializeField] private Toggle music;
         [SerializeField] private Toggle haptic;
+
+        [Header("Volume Sliders")]
+        [SerializeField] private Slider masterSlider;
+        [SerializeField] private Slider soundSlider;
+        [SerializeField] private Slider musicSlider;
+        [SerializeField] private TMP_Text masterValueLabel;
+        [SerializeField] private TMP_Text soundValueLabel;
+        [SerializeField] private TMP_Text musicValueLabel;
 
         [Header("Toggle Visuals")]
         [SerializeField] private Image soundFrame;
@@ -27,6 +38,9 @@ namespace BusJam
             if (sound != null) sound.onValueChanged.AddListener(OnSoundChanged);
             if (music != null) music.onValueChanged.AddListener(OnMusicChanged);
             if (haptic != null) haptic.onValueChanged.AddListener(OnHapticChanged);
+            if (masterSlider != null) masterSlider.onValueChanged.AddListener(OnMasterVolumeChanged);
+            if (soundSlider != null) soundSlider.onValueChanged.AddListener(OnSoundVolumeChanged);
+            if (musicSlider != null) musicSlider.onValueChanged.AddListener(OnMusicVolumeChanged);
         }
 
         private void OnDisable()
@@ -34,6 +48,9 @@ namespace BusJam
             if (sound != null) sound.onValueChanged.RemoveListener(OnSoundChanged);
             if (music != null) music.onValueChanged.RemoveListener(OnMusicChanged);
             if (haptic != null) haptic.onValueChanged.RemoveListener(OnHapticChanged);
+            if (masterSlider != null) masterSlider.onValueChanged.RemoveListener(OnMasterVolumeChanged);
+            if (soundSlider != null) soundSlider.onValueChanged.RemoveListener(OnSoundVolumeChanged);
+            if (musicSlider != null) musicSlider.onValueChanged.RemoveListener(OnMusicVolumeChanged);
         }
 
         private void SyncState()
@@ -41,10 +58,17 @@ namespace BusJam
             bool soundOn = SettingsManager.IsSoundOn;
             bool musicOn = SettingsManager.IsMusicOn;
             bool hapticOn = SettingsManager.IsHapticOn;
+            float masterVol = SettingsManager.MasterVolume;
+            float soundVol = SettingsManager.SoundVolume;
+            float musicVol = SettingsManager.MusicVolume;
 
             if (sound != null) sound.SetIsOnWithoutNotify(soundOn);
             if (music != null) music.SetIsOnWithoutNotify(musicOn);
             if (haptic != null) haptic.SetIsOnWithoutNotify(hapticOn);
+
+            SyncSlider(masterSlider, masterValueLabel, masterVol, true);
+            SyncSlider(soundSlider, soundValueLabel, soundVol, soundOn);
+            SyncSlider(musicSlider, musicValueLabel, musicVol, musicOn);
 
             ApplyVisual(soundFrame, soundIcon, soundOn);
             ApplyVisual(musicFrame, musicIcon, musicOn);
@@ -53,15 +77,25 @@ namespace BusJam
 
         private void OnSoundChanged(bool value)
         {
+            if (value && SettingsManager.SoundVolume <= MuteThreshold)
+            {
+                SettingsManager.SetSoundVolume(1f);
+            }
             SettingsManager.SetSound(value);
             ApplyVisual(soundFrame, soundIcon, value);
+            SyncSlider(soundSlider, soundValueLabel, SettingsManager.SoundVolume, value);
             Feedback();
         }
 
         private void OnMusicChanged(bool value)
         {
+            if (value && SettingsManager.MusicVolume <= MuteThreshold)
+            {
+                SettingsManager.SetMusicVolume(1f);
+            }
             SettingsManager.SetMusic(value);
             ApplyVisual(musicFrame, musicIcon, value);
+            SyncSlider(musicSlider, musicValueLabel, SettingsManager.MusicVolume, value);
             Feedback();
         }
 
@@ -70,6 +104,52 @@ namespace BusJam
             SettingsManager.SetHaptic(value);
             ApplyVisual(hapticFrame, hapticIcon, value);
             Feedback();
+        }
+
+        private void OnMasterVolumeChanged(float value)
+        {
+            SettingsManager.SetMasterVolume(value);
+            UpdateVolumeLabel(masterValueLabel, value, true);
+        }
+
+        private void OnSoundVolumeChanged(float value)
+        {
+            bool shouldBeOn = value > MuteThreshold;
+            SettingsManager.SetSoundVolume(value);
+            if (SettingsManager.IsSoundOn != shouldBeOn)
+            {
+                SettingsManager.SetSound(shouldBeOn);
+                if (sound != null) sound.SetIsOnWithoutNotify(shouldBeOn);
+                ApplyVisual(soundFrame, soundIcon, shouldBeOn);
+            }
+            UpdateVolumeLabel(soundValueLabel, value, shouldBeOn);
+        }
+
+        private void OnMusicVolumeChanged(float value)
+        {
+            bool shouldBeOn = value > MuteThreshold;
+            SettingsManager.SetMusicVolume(value);
+            if (SettingsManager.IsMusicOn != shouldBeOn)
+            {
+                SettingsManager.SetMusic(shouldBeOn);
+                if (music != null) music.SetIsOnWithoutNotify(shouldBeOn);
+                ApplyVisual(musicFrame, musicIcon, shouldBeOn);
+            }
+            UpdateVolumeLabel(musicValueLabel, value, shouldBeOn);
+        }
+
+        private static void SyncSlider(Slider slider, TMP_Text label, float volume, bool enabled)
+        {
+            float display = enabled ? volume : 0f;
+            if (slider != null) slider.SetValueWithoutNotify(display);
+            UpdateVolumeLabel(label, display, enabled);
+        }
+
+        private static void UpdateVolumeLabel(TMP_Text label, float volume, bool enabled)
+        {
+            if (label == null) return;
+            int percent = enabled ? Mathf.RoundToInt(Mathf.Clamp01(volume) * 100f) : 0;
+            label.text = $"{percent}%";
         }
 
         private void ApplyVisual(Image frame, Image icon, bool isOn)

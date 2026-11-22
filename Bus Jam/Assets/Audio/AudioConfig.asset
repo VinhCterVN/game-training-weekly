@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 087cd4311b2402a4e935a509db7efb81, type: 3}
   m_Name: AudioConfig
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   _tap: {fileID: 8300000, guid: 8c9fce61a74dc8c43a7f24483ad5b1d2, type: 3}
   _honk: {fileID: 8300000, guid: 37ada28c1cb24574ba3829cb34dc8125, type: 3}
   _engine: {fileID: 8300000, guid: 45625949e0421ef48ac5f1be7d4d50d7, type: 3}
@@ -23,3 +23,17 @@ MonoBehaviour:
   _bgm: {fileID: 8300000, guid: 611899ffa383350f1105f219a95462da, type: 3}
   _sfxVolume: 0.36
   _bgmVolume: 0.09
+  _mixer: {fileID: 24100000, guid: 725395a047c517d4d86b2ad138bb735f, type: 2}
+  _masterGroup: {fileID: 24300002, guid: 725395a047c517d4d86b2ad138bb735f, type: 2}
+  _bgmGroup: {fileID: -8514221505327057504, guid: 725395a047c517d4d86b2ad138bb735f, type: 2}
+  _sfxGroup: {fileID: 3658225487862947190, guid: 725395a047c517d4d86b2ad138bb735f, type: 2}
+  _uiGroup: {fileID: 5132461940986837104, guid: 725395a047c517d4d86b2ad138bb735f, type: 2}
+  _gameplayGroup: {fileID: 3064953885113941598, guid: 725395a047c517d4d86b2ad138bb735f, type: 2}
+  _normalSnapshot: {fileID: 24500006, guid: 725395a047c517d4d86b2ad138bb735f, type: 2}
+  _pausedSnapshot: {fileID: -877517075604899179, guid: 725395a047c517d4d86b2ad138bb735f, type: 2}
+  _snapshotTransitionDuration: 0.25
+  _masterVolumeParam: MasterVolume
+  _bgmVolumeParam: BgmVolume
+  _sfxVolumeParam: SfxVolume
+  _uiVolumeParam: UiVolume
+  _gameplayVolumeParam: GameplayVolume

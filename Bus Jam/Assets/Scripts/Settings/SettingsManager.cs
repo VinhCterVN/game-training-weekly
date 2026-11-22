@@ -9,13 +9,27 @@ namespace BusJam
         public static bool IsSoundOn => PlayerPrefs.GetInt("BusJam.Sound", PlayerPrefs.GetInt("BusJam.Muted", 0) == 0 ? 1 : 0) == 1;
         public static bool IsMusicOn => PlayerPrefs.GetInt("BusJam.Music", 1) == 1;
         public static bool IsHapticOn => PlayerPrefs.GetInt("BusJam.Haptic", 1) == 1;
+        public static float MasterVolume => Mathf.Clamp01(PlayerPrefs.GetFloat("BusJam.MasterVolume", 1f));
+        public static float SoundVolume => Mathf.Clamp01(PlayerPrefs.GetFloat("BusJam.SoundVolume", 1f));
+        public static float MusicVolume => Mathf.Clamp01(PlayerPrefs.GetFloat("BusJam.MusicVolume", 1f));
+
         public static void SetSound(bool value) => Save("BusJam.Sound", value);
         public static void SetMusic(bool value) => Save("BusJam.Music", value);
         public static void SetHaptic(bool value) => Save("BusJam.Haptic", value);
+        public static void SetMasterVolume(float value) => SaveFloat("BusJam.MasterVolume", value);
+        public static void SetSoundVolume(float value) => SaveFloat("BusJam.SoundVolume", value);
+        public static void SetMusicVolume(float value) => SaveFloat("BusJam.MusicVolume", value);
 
         private static void Save(string key, bool value)
         {
             PlayerPrefs.SetInt(key, value ? 1 : 0);
+            PlayerPrefs.Save();
+            Changed?.Invoke();
+        }
+
+        private static void SaveFloat(string key, float value)
+        {
+            PlayerPrefs.SetFloat(key, Mathf.Clamp01(value));
             PlayerPrefs.Save();
             Changed?.Invoke();
         }
