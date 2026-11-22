@@ -74,7 +74,7 @@ namespace BusJam
         [SerializeField] private float vehicleEntranceStagger = 0.04f;
         [SerializeField] private float vehicleEntranceOffset = 1.6f;
         [SerializeField] private float vehicleLandPunch = 0.12f;
-        [SerializeField] private float vehicleLandPunchDuration = 0.18f;
+        [SerializeField] private float vehicleLandPunchDuration = 0.28f;
         [SerializeField] private Color landSpotlightColor = new Color(1f, 0.95f, 0.7f, 0.65f);
         [SerializeField] private float landSpotlightDuration = 0.6f;
 
@@ -381,22 +381,32 @@ namespace BusJam
         private void PlayVehicleEntrance(BusController bus, Vector3 targetPosition, float delay)
         {
             _activeMotions++;
+            var t = bus.transform;
+            t.DOKill();
             bus.hitbox.enabled = false;
             bus.body.DOFade(0, 0);
-            bus.transform.position = targetPosition + Vector3.up * vehicleEntranceOffset;
-            // Accelerating drop (sharp impact), quick fade-in during the first third, then a punch on landing.
+            t.position = targetPosition + Vector3.up * vehicleEntranceOffset;
+            // Volume-preserving squash & stretch: narrow while falling, short wide squash on impact, settle back.
+            // Width never exceeds 1 + punch * 0.35 (≈4%), unlike a uniform punch that inflated both axes.
+            var stretch = new Vector3(1f - vehicleLandPunch * .3f, 1f + vehicleLandPunch * .3f, 1f);
+            var squash = new Vector3(1f + vehicleLandPunch * .35f, 1f - vehicleLandPunch, 1f);
+            float squashTime = vehicleLandPunchDuration * .3f;
+            t.localScale = stretch;
             DOTween.Sequence()
                 .SetDelay(delay)
-                .Append(bus.transform.DOMove(targetPosition, vehicleEntranceDuration).SetEase(Ease.InQuad))
+                .Append(t.DOMove(targetPosition, vehicleEntranceDuration).SetEase(Ease.InQuad))
                 .Join(bus.body.DOFade(1, vehicleEntranceDuration * .35f))
                 .AppendCallback(() =>
                 {
                     if (bus == null || !bus.gameObject.activeInHierarchy) return;
                     bus.hitbox.enabled = true;
                     _activeMotions = Mathf.Max(0, _activeMotions - 1);
-                    bus.transform.DOPunchScale(Vector3.one * vehicleLandPunch, vehicleLandPunchDuration, 1, 0);
                     PlayLandSpotlight(bus);
                 })
+                .Append(t.DOScale(squash, squashTime).SetEase(Ease.OutQuad))
+                .Append(t.DOScale(Vector3.one, vehicleLandPunchDuration - squashTime).SetEase(Ease.OutBack, 1.2f))
+                // Targeted so DispatchFlow's DOKill stops the settle if the player taps mid-bounce.
+                .SetTarget(t)
                 .SetLink(bus.gameObject);
         }
 
@@ -561,7 +571,10 @@ namespace BusJam
             bus.SetArt(bus.transform.position.x < bay.x ? Facing.Right : Facing.Left, false);
             yield return bus.transform.DOMove(new Vector3(bay.x, top), busAlignDuration).SetEase(Ease.Linear).WaitForCompletion();
             bus.SetArt(Facing.Up, false);
+            bus.transform.DOKill();
             bus.transform.DORotate(new Vector3(0f, 0f, bayTiltAngle), busParkDuration).SetEase(Ease.OutSine);
+            // Shrink from grid size to bay size during the approach so Park() swaps art without a size pop.
+            bus.transform.DOScale(bus.ParkedScale, busParkDuration).SetEase(Ease.OutSine);
             yield return bus.transform.DOMove(bay, busParkDuration).SetEase(Ease.OutSine).WaitForCompletion();
             bus.Park(bayTiltAngle);
             State.Arrive(id);

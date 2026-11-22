@@ -71,9 +71,15 @@ namespace BusJam
             count.transform.localPosition = new Vector3(0, -height * .5f - countYOffset, -.1f);
         }
 
+        private float ParkCell => Placement.kind == VehicleKind.Car ? parkCarCell : parkBusCell;
+
+        // Root scale that makes grid-sized art match its parked size; all layout is linear in _cell.
+        public Vector3 ParkedScale => Vector3.one * (ParkCell / _cell);
+
         public void Park(float tiltAngle = 0f)
         {
-            _cell = Placement.kind == VehicleKind.Car ? parkCarCell : parkBusCell;
+            _cell = ParkCell;
+            transform.localScale = Vector3.one;
             transform.rotation = Quaternion.Euler(0f, 0f, tiltAngle);
             SetArt(Facing.Up, true);
             count.gameObject.SetActive(true);

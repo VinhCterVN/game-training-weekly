@@ -294,7 +294,7 @@ MonoBehaviour:
   vehicleEntranceStagger: 0.06
   vehicleEntranceOffset: 1
   vehicleLandPunch: 0.12
-  vehicleLandPunchDuration: 0.1
+  vehicleLandPunchDuration: 0.28
   landSpotlightColor: {r: 1, g: 0.95, b: 0.7, a: 0.65}
   landSpotlightDuration: 0.6
   busExitDuration: 0.45

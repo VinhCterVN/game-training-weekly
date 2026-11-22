@@ -52,6 +52,9 @@ sysinfo.txt
 docs/
 **/.codex/
 **/.agents/
-**/graphify-out/
 **/AGENTS.md
+**/AGENTS.md.meta
+**/GEMINI.md
+**/GEMINI.md.meta
+**/graphify-out/
 **/graphify-out.meta
