@@ -1,33 +1,53 @@
 using UnityEngine;
+using UnityEngine.Audio;
 
 namespace BusJam
 {
     public class GameAudio : MonoBehaviour
     {
+        private const float DefaultSfxVolume = 0.36f;
+        private const float DefaultBgmVolume = 0.09f;
+
         [SerializeField] private AudioConfig config;
-        private AudioSource _sfxSource, _bgmSource;
+
+        private AudioSource _uiSource;
+        private AudioSource _gameplaySource;
+        private AudioSource _bgmSource;
         private AudioClip[] _clips;
         private bool[] _isProceduralClip;
+        private bool _isPausedMix;
+
         public bool Muted => !SettingsManager.IsSoundOn;
+        public bool IsPausedMix => _isPausedMix;
+        public AudioConfig Config => config;
 
-        public void Initialize(AudioConfig config = null)
+        public void Initialize(AudioConfig audioConfig = null)
         {
-            if (config != null) this.config = config;
-            if (this.config == null) this.config = Resources.Load<AudioConfig>("AudioConfig");
+            if (audioConfig != null) config = audioConfig;
+            if (config == null) config = Resources.Load<AudioConfig>("AudioConfig");
 
-            _sfxSource = gameObject.AddComponent<AudioSource>();
-            _sfxSource.playOnAwake = false;
-            _bgmSource = gameObject.AddComponent<AudioSource>();
-            _bgmSource.playOnAwake = false;
-            _bgmSource.loop = true;
-            _bgmSource.volume = this.config != null ? this.config.BgmVolume : .09f;
+            if (config != null && config.HasMixer)
+            {
+                // Unscaled time keeps snapshot crossfades working while Time.timeScale == 0 during pause.
+                config.Mixer.updateMode = AudioMixerUpdateMode.UnscaledTime;
+            }
 
-            _clips = new AudioClip[8];
-            _isProceduralClip = new bool[8];
-            for (int i = 0; i < _clips.Length; i++)
+            _uiSource = CreateSource(loop: false, config != null ? config.GetOutputGroup(AudioBus.Ui) : null);
+            _gameplaySource = CreateSource(loop: false, config != null ? config.GetOutputGroup(AudioBus.Gameplay) : null);
+            _bgmSource = CreateSource(loop: true, config != null ? config.GetOutputGroup(AudioBus.Bgm) : null);
+
+            if (config != null && config.Bgm != null)
+            {
+                _bgmSource.clip = config.Bgm;
+            }
+
+            int cueCount = System.Enum.GetValues(typeof(Cue)).Length;
+            _clips = new AudioClip[cueCount];
+            _isProceduralClip = new bool[cueCount];
+            for (int i = 0; i < cueCount; i++)
             {
                 var cue = (Cue)i;
-                var clip = this.config != null ? this.config.GetClip(cue) : null;
+                var clip = config != null ? config.GetClip(cue) : null;
                 if (clip != null)
                 {
                     _clips[i] = clip;
@@ -40,8 +60,10 @@ namespace BusJam
                 }
             }
 
+            SettingsManager.Changed -= ApplySettings;
             SettingsManager.Changed += ApplySettings;
             ApplySettings();
+            SetPausedMix(false, instant: true);
         }
 
         public void Toggle()
@@ -49,26 +71,121 @@ namespace BusJam
             SettingsManager.SetSound(!SettingsManager.IsSoundOn);
         }
 
-        public void Play(Cue cue)
+        public void Play(Cue cue, float volumeScale = 1f)
         {
-            if (config != null && _sfxSource != null)
+            if (!SettingsManager.IsSoundOn) return;
+
+            var source = GetSourceForCue(cue);
+            if (source == null) return;
+
+            if (config != null && config.GetClip(cue) != null)
             {
-                config.Play(cue, _sfxSource);
-                if (SettingsManager.IsMusicOn && !_bgmSource.isPlaying) _bgmSource.Play();
+                config.Play(cue, source, volumeScale);
             }
-            else if (_sfxSource != null && SettingsManager.IsSoundOn)
+            else if (_clips != null && (int)cue < _clips.Length && _clips[(int)cue] != null)
             {
-                _sfxSource.PlayOneShot(_clips[(int)cue], .36f);
-                if (SettingsManager.IsMusicOn && !_bgmSource.isPlaying) _bgmSource.Play();
+                bool routedThroughMixer = config != null && config.HasMixer && source.outputAudioMixerGroup != null;
+                float scale = routedThroughMixer
+                    ? Mathf.Clamp01(volumeScale)
+                    : DefaultSfxVolume * SettingsManager.SoundVolume * SettingsManager.MasterVolume * Mathf.Clamp01(volumeScale);
+                source.PlayOneShot(_clips[(int)cue], scale);
+            }
+
+            EnsureBgmPlayingIfEnabled();
+        }
+
+        public void SetPausedMix(bool paused, bool instant = false)
+        {
+            _isPausedMix = paused;
+            if (config == null || !config.HasMixer) return;
+
+            var target = paused ? config.PausedSnapshot : config.NormalSnapshot;
+            if (target == null) return;
+
+            float duration = instant ? 0f : config.SnapshotTransitionDuration;
+            target.TransitionTo(duration);
+        }
+
+        public void TransitionToSnapshot(AudioMixerSnapshot snapshot, float duration = -1f)
+        {
+            if (snapshot == null) return;
+            float time = duration >= 0f ? duration : (config != null ? config.SnapshotTransitionDuration : 0.25f);
+            snapshot.TransitionTo(time);
+        }
+
+        public bool SetBusVolume(string exposedParameter, float linearVolume)
+        {
+            if (config == null || !config.HasMixer || string.IsNullOrEmpty(exposedParameter)) return false;
+            return config.Mixer.SetFloat(exposedParameter, AudioMixerUtility.LinearToDecibels(linearVolume));
+        }
+
+        public void ApplySettings()
+        {
+            bool soundOn = SettingsManager.IsSoundOn;
+            bool musicOn = SettingsManager.IsMusicOn;
+            float masterVol = SettingsManager.MasterVolume;
+            float soundVol = SettingsManager.SoundVolume;
+            float musicVol = SettingsManager.MusicVolume;
+
+            float baseSfx = config != null ? config.SfxVolume : DefaultSfxVolume;
+            float baseBgm = config != null ? config.BgmVolume : DefaultBgmVolume;
+
+            if (config != null && config.HasMixer)
+            {
+                var mixer = config.Mixer;
+                mixer.SetFloat(config.MasterVolumeParam, AudioMixerUtility.LinearToDecibels(masterVol));
+                mixer.SetFloat(config.BgmVolumeParam, AudioMixerUtility.ComputeChannelDecibels(musicOn, musicVol, baseBgm));
+                mixer.SetFloat(config.SfxVolumeParam, AudioMixerUtility.ComputeChannelDecibels(soundOn, soundVol, baseSfx));
+                mixer.SetFloat(config.UiVolumeParam, AudioMixerUtility.MaxDb);
+                mixer.SetFloat(config.GameplayVolumeParam, AudioMixerUtility.MaxDb);
+
+                if (_uiSource != null) _uiSource.volume = 1f;
+                if (_gameplaySource != null) _gameplaySource.volume = 1f;
+                if (_bgmSource != null) _bgmSource.volume = 1f;
+            }
+            else
+            {
+                if (_uiSource != null) _uiSource.volume = soundOn ? masterVol * soundVol * baseSfx : 0f;
+                if (_gameplaySource != null) _gameplaySource.volume = soundOn ? masterVol * soundVol * baseSfx : 0f;
+                if (_bgmSource != null) _bgmSource.volume = musicOn ? masterVol * musicVol * baseBgm : 0f;
+            }
+
+            if (_uiSource != null) _uiSource.mute = !soundOn;
+            if (_gameplaySource != null) _gameplaySource.mute = !soundOn;
+            if (_bgmSource != null)
+            {
+                _bgmSource.mute = !musicOn;
+                if (musicOn)
+                {
+                    EnsureBgmPlayingIfEnabled();
+                }
+                else if (_bgmSource.isPlaying)
+                {
+                    _bgmSource.Pause();
+                }
             }
         }
 
-        private void ApplySettings()
+        private AudioSource CreateSource(bool loop, AudioMixerGroup outputGroup)
         {
-            _sfxSource.mute = !SettingsManager.IsSoundOn;
-            _bgmSource.mute = !SettingsManager.IsMusicOn;
-            if (SettingsManager.IsMusicOn && !_bgmSource.isPlaying) _bgmSource.Play();
-            else if (!SettingsManager.IsMusicOn) _bgmSource.Pause();
+            var source = gameObject.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.loop = loop;
+            source.volume = 1f;
+            source.outputAudioMixerGroup = outputGroup;
+            return source;
+        }
+
+        private AudioSource GetSourceForCue(Cue cue)
+        {
+            return AudioMixerUtility.GetBusForCue(cue) == AudioBus.Ui ? _uiSource : _gameplaySource;
+        }
+
+        private void EnsureBgmPlayingIfEnabled()
+        {
+            if (_bgmSource == null || _bgmSource.clip == null) return;
+            if (SettingsManager.IsMusicOn && !_bgmSource.isPlaying)
+                _bgmSource.Play();
         }
 
         private void OnDestroy()
@@ -84,13 +201,14 @@ namespace BusJam
                     }
                 }
             }
+
             if (_bgmSource != null && _bgmSource.clip != null && (config == null || _bgmSource.clip != config.Bgm))
             {
                 Destroy(_bgmSource.clip);
             }
         }
 
-        // Original lightweight synthesized cues, allocated once during startup.
+        // Original lightweight synthesized cues, allocated once during startup as fallback when clips are unassigned.
         private static AudioClip Synthesize(Cue cue)
         {
             int rate = 22050;

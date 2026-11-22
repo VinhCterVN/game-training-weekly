@@ -12,6 +12,7 @@ namespace BusJam
         public BusController busPrefab;
         public PassengerController passengerPrefab;
         public ParticleSystem particlePrefab;
+        public AudioConfig audioConfig;
 
         [Header("Color Tints")]
         [SerializeField] private Color redColor = new Color(1f, .24f, .28f);

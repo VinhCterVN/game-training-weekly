@@ -159,7 +159,7 @@ namespace BusJam
             }
             Pools = new GamePools(catalog, _world, maxVehicles);
             _audioFx = gameObject.AddComponent<GameAudio>();
-            _audioFx.Initialize();
+            _audioFx.Initialize(catalog.audioConfig);
 
             // Validate if uiInScene is null
             if (uiInScene == null)
@@ -741,6 +741,7 @@ namespace BusJam
             _homeOpen = false;
             _paused = false;
             Time.timeScale = 1;
+            _audioFx?.SetPausedMix(false);
             if (gameplaySceneryRoot != null) gameplaySceneryRoot.SetActive(true);
             FitCamera();
             LoadLevel(Mathf.Clamp(SaveData.Level, 0, catalog.levels.Length - 1));
@@ -752,6 +753,7 @@ namespace BusJam
             _paused = true;
             _roundOver = false;
             Time.timeScale = 0;
+            _audioFx?.SetPausedMix(false, instant);
             ReleaseGameplayObjects();
             State = null;
             if (gameplaySceneryRoot != null) gameplaySceneryRoot.SetActive(false);
@@ -763,6 +765,7 @@ namespace BusJam
         private void OpenSettingsFromHome()
         {
             _paused = true;
+            _audioFx?.SetPausedMix(true);
             UI.ShowSettings(withOptions: false);
         }
 
@@ -771,11 +774,13 @@ namespace BusJam
             if (_roundOver) return;
             _paused = true;
             Time.timeScale = 0;
+            _audioFx?.SetPausedMix(true);
             UI.ShowSettings(withOptions: inGame);
         }
 
         private void CloseSettings()
         {
+            _audioFx?.SetPausedMix(false);
             UI.CloseSettings(() =>
             {
                 _paused = _homeOpen;

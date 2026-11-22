@@ -120,17 +120,12 @@ MonoBehaviour:
     - {fileID: 21300000, guid: b1dc4d9791898b74a93d667f5afd4051, type: 3}
     - {fileID: 21300000, guid: 108147909755434428911852e5d0f720, type: 3}
     - {fileID: 21300000, guid: 2481be0edaffdc4438fc78912a1023d0, type: 3}
-  background: {fileID: 21300000, guid: a4a35e50859133c4ca2e6772fdcdd889, type: 3}
-  passenger: {fileID: 21300000, guid: 4322b034569a9f54dad09c2859208697, type: 3}
-  slot: {fileID: 21300000, guid: a04848825c3913d47b4a1a37298b772f, type: 3}
-  exhaust: {fileID: -2413806693520163455, guid: 8c1a1a15200e88445bb938585922e790, type: 3}
-  star: {fileID: 21300000, guid: a9fe5545b74798a4597ec5629e69f7c3, type: 3}
-  winRays: {fileID: 1955430906, guid: f3f41800b44ed0947865bb26a1767f83, type: 3}
-  button: {fileID: 21300000, guid: 19ce143569295ce4a836f51a0d6ff6f8, type: 3}
-  primaryButton: {fileID: 21300000, guid: d21c6c0ab24f9264dbaa4a7b2be4c22e, type: 3}
-  dialogFrame: {fileID: 21300000, guid: bf5d9f4995dc10d49939e89b6b0c4cf0, type: 3}
-  font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
   greenVehicleMaterial: {fileID: 2100000, guid: 0d779da4a1f821941b82e682a21d7bfa, type: 2}
   busPrefab: {fileID: 5293516988660083341, guid: 9ce857691f7646748b7202a85d103262, type: 3}
   passengerPrefab: {fileID: 3049062509254964760, guid: 96cd637d3f3ea7647bdbe4303b8ec09c, type: 3}
   particlePrefab: {fileID: 7374767769592998667, guid: 35a93279317ae1c4d9bcd67bb6cb49b6, type: 3}
+  audioConfig: {fileID: 11400000, guid: 7a8e9d1c2b3a4f5e6d7c8b9a0f1e2d3c, type: 2}
+  redColor: {r: 1, g: 0.24, b: 0.28, a: 1}
+  yellowColor: {r: 1, g: 0.8, b: 0.13, a: 1}
+  greenColor: {r: 0.2, g: 0.83, b: 0.4, a: 1}
+  blueColor: {r: 0.16, g: 0.55, b: 1, a: 1}
