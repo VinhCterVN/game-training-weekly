@@ -58,7 +58,12 @@ namespace BusJam
         private void MoveNavHighlight(RectTransform target)
         {
             if (_navSelectionHighlight == null || target == null) return;
-            _navSelectionHighlight.anchoredPosition = new Vector2(target.anchoredPosition.x, _navSelectionHighlight.anchoredPosition.y);
+            float bottom = _navSelectionHighlight.offsetMin.y;
+            float top = _navSelectionHighlight.offsetMax.y;
+            _navSelectionHighlight.anchorMin = new Vector2(target.anchorMin.x, _navSelectionHighlight.anchorMin.y);
+            _navSelectionHighlight.anchorMax = new Vector2(target.anchorMax.x, _navSelectionHighlight.anchorMax.y);
+            _navSelectionHighlight.offsetMin = new Vector2(target.offsetMin.x, bottom);
+            _navSelectionHighlight.offsetMax = new Vector2(target.offsetMax.x, top);
         }
     }
 }
