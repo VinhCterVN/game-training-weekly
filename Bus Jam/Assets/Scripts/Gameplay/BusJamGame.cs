@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using DG.Tweening;
@@ -85,6 +86,8 @@ namespace BusJam
         [SerializeField] private float busAlignDuration = 0.25f;
         [SerializeField] private float busParkDuration = 0.25f;
         [SerializeField] private float departShakeStrength = 0.06f;
+        [Min(0f)] [SerializeField] private float departPullOutOffset = 1.7f;
+        [Min(0.01f)] [SerializeField] private float departPullOutDuration = 0.22f;
         [SerializeField] private float departExitX = 7.5f;
         [SerializeField] private float departDuration = 0.5f;
         [SerializeField] private float bumpShakeStrength = 0.035f;
@@ -128,6 +131,13 @@ namespace BusJam
         private int _activeMotions;
         private int[] _boardingInFlight, _boardedCounts;
         private Transform _world;
+
+        private void Awake()
+        {
+            QualitySettings.vSyncCount = 0;
+            var hz = Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value);
+            Application.targetFrameRate = hz;
+        }
 
         private void Start()
         {
@@ -632,16 +642,44 @@ namespace BusJam
                     _seated.RemoveAt(i);
                 }
 
-            vehicle.CloseRoof();
+            vehicle.transform.DOKill();
+            vehicle.count.transform.DOKill();
+            vehicle.CloseRoof(Facing.Down, resetRotation: false);
             _audioFx.Play(Cue.Honk);
             HapticFeedback.Play(HapticCue.Success);
             _audioFx.Play(Cue.Engine);
             Shake(departShakeStrength);
-            vehicle.transform.DOPunchScale(new Vector3(.12f, -.06f, 0), .3f, 1);
+            vehicle.transform.DOPunchScale(new Vector3(.12f, -.06f, 0), Mathf.Min(.3f, departPullOutDuration), 1)
+                .SetLink(vehicle.gameObject);
             Pools.Puff(vehicle.tail.position, departPuffColor, departPuffCount);
+            // Pull below the parking bays first so departing vehicles never cut through adjacent parked cars.
+            float pullOutY = vehicle.transform.position.y - departPullOutOffset;
+            yield return DOTween.Sequence()
+                .SetTarget(vehicle.transform)
+                .SetLink(vehicle.gameObject)
+                .Join(vehicle.transform.DOMoveY(pullOutY, departPullOutDuration).SetEase(Ease.OutSine))
+                .Join(vehicle.transform.DORotate(Vector3.zero, departPullOutDuration).SetEase(Ease.OutSine))
+                .Join(vehicle.count.transform.DOLocalRotate(Vector3.zero, departPullOutDuration).SetEase(Ease.OutSine))
+                .WaitForCompletion();
+            if (vehicle == null || !vehicle.gameObject.activeInHierarchy)
+            {
+                _activeMotions = Mathf.Max(0, _activeMotions - 1);
+                yield break;
+            }
+
+            vehicle.CloseRoof(Facing.Right);
+            Pools.Puff(vehicle.tail.position, departPuffColor, exhaustPuffCount);
             float exitX = departExitX;
             if (gameCamera != null) exitX = Mathf.Max(exitX, gameCamera.orthographicSize * gameCamera.aspect + 2.5f);
-            yield return vehicle.transform.DOMoveX(exitX, departDuration).SetEase(Ease.InCubic).WaitForCompletion();
+            yield return vehicle.transform.DOMoveX(exitX, departDuration)
+                .SetEase(Ease.InCubic)
+                .SetLink(vehicle.gameObject)
+                .WaitForCompletion();
+            if (vehicle == null || !vehicle.gameObject.activeInHierarchy)
+            {
+                _activeMotions = Mathf.Max(0, _activeMotions - 1);
+                yield break;
+            }
             State.Depart(target);
             Pools.Vehicles.Release(vehicle);
             UI.Refresh(LevelIndex, State);

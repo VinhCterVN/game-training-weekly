@@ -89,16 +89,18 @@ namespace BusJam
 
         public void SetCount(int loaded) => count.text = $"{loaded}/{Placement.Capacity}";
 
-        public void CloseRoof()
+        public void CloseRoof(Facing facing = Facing.Right, bool resetRotation = true)
         {
-            transform.rotation = Quaternion.identity;
-            SetArt(Facing.Right, false);
+            if (resetRotation) transform.rotation = Quaternion.identity;
+            SetArt(facing, false);
+            if (resetRotation) count.transform.rotation = Quaternion.identity;
         }
 
         public void ResetView()
         {
             transform.DOKill();
             body.transform.DOKill();
+            count.transform.DOKill();
             hitbox.enabled = false;
             gameObject.SetActive(false);
         }

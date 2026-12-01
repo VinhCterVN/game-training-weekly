@@ -48,3 +48,21 @@ sysinfo.txt
 *.unitypackage
 *.app
 /[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/*/*.bin*
+
+# ==========================================
+# Agent & Tooling Files
+# ==========================================
+**/.agents/
+**/.agents.meta
+**/.claude/
+**/.claude.meta
+**/.codex/
+**/.codex.meta
+**/AGENTS.md
+**/AGENTS.md.meta
+**/CLAUDE.md
+**/CLAUDE.md.meta
+**/GEMINI.md
+**/GEMINI.md.meta
+**/graphify-out/
+**/graphify-out.meta

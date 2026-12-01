@@ -16,7 +16,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
+  m_StaticEditorFlags: 2147483647
   m_IsActive: 1
 --- !u!4 &6760881886041894115
 Transform:
@@ -53,7 +53,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10100, guid: 0000000000000000e000000000000000, type: 0}
+  - {fileID: 2100000, guid: 7556b8f974002d64a94e3a2029cf07b3, type: 3}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -91,12 +91,12 @@ TextMesh:
   m_Alignment: 0
   m_TabSize: 4
   m_FontSize: 48
-  m_FontStyle: 0
+  m_FontStyle: 1
   m_RichText: 1
-  m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Font: {fileID: 12800000, guid: 7556b8f974002d64a94e3a2029cf07b3, type: 3}
   m_Color:
     serializedVersion: 2
-    rgba: 4283051546
+    rgba: 4282905740
 --- !u!1 &1553436168534874172
 GameObject:
   m_ObjectHideFlags: 0
@@ -164,6 +164,15 @@ MonoBehaviour:
   - {fileID: 3754835431105222575}
   - {fileID: 1330434438663480412}
   count: {fileID: 7854518751209923335}
+  parkCarCell: 0.85
+  parkBusCell: 0.68
+  spriteMarginScale: 0.9
+  hitboxScale: 0.94
+  headOffsetFactor: 0.45
+  seatXOffset: 0.19
+  seatBaseY: 0.25
+  seatRowSpacing: 0.43
+  countYOffset: 0.14
 --- !u!61 &4798768621023890519
 BoxCollider2D:
   m_ObjectHideFlags: 0

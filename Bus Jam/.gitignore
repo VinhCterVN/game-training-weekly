@@ -51,9 +51,15 @@ sysinfo.txt
 
 docs/
 **/.codex/
+**/.codex.meta
 **/.agents/
+**/.agents.meta
+**/.claude/
+**/.claude.meta
 **/AGENTS.md
 **/AGENTS.md.meta
+**/CLAUDE.md
+**/CLAUDE.md.meta
 **/GEMINI.md
 **/GEMINI.md.meta
 **/graphify-out/
