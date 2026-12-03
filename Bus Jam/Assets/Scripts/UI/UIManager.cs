@@ -11,6 +11,7 @@ namespace BusJam
         [SerializeField] private GameObject _gameplayHud;
         [SerializeField] private GameObject _bottomNavBar;
         [SerializeField] private RectTransform _navSelectionHighlight;
+        [SerializeField] private float _navHighlightHorizontalExpand = 8f;
         [SerializeField] private RectTransform _homeTabAnchor;
         [SerializeField] private RectTransform _shopTabAnchor;
 
@@ -60,10 +61,12 @@ namespace BusJam
             if (_navSelectionHighlight == null || target == null) return;
             float bottom = _navSelectionHighlight.offsetMin.y;
             float top = _navSelectionHighlight.offsetMax.y;
+            float leftExpand = target.anchorMin.x > 0f ? _navHighlightHorizontalExpand : 0f;
+            float rightExpand = target.anchorMax.x < 1f ? _navHighlightHorizontalExpand : 0f;
             _navSelectionHighlight.anchorMin = new Vector2(target.anchorMin.x, _navSelectionHighlight.anchorMin.y);
             _navSelectionHighlight.anchorMax = new Vector2(target.anchorMax.x, _navSelectionHighlight.anchorMax.y);
-            _navSelectionHighlight.offsetMin = new Vector2(target.offsetMin.x, bottom);
-            _navSelectionHighlight.offsetMax = new Vector2(target.offsetMax.x, top);
+            _navSelectionHighlight.offsetMin = new Vector2(target.offsetMin.x - leftExpand, bottom);
+            _navSelectionHighlight.offsetMax = new Vector2(target.offsetMax.x + rightExpand, top);
         }
     }
 }
