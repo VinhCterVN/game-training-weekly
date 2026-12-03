@@ -1114,7 +1114,7 @@ MonoBehaviour:
   departLowerLaneOffset: 2.2
   departPullOutDuration: 0.22
   departExitX: 7.5
-  departStartSpeed: 4.5
+  departStartSpeed: 7.5
   departAcceleration: 26
   departMaxSpeed: 22
   departLaneChangeSpeed: 6.5

@@ -90,12 +90,13 @@ namespace BusJam
         [Min(0f)] [SerializeField] private float departLowerLaneOffset = 2.20f;
         [Min(0.01f)] [SerializeField] private float departPullOutDuration = 0.22f;
         [SerializeField] private float departExitX = 7.5f;
-        [Min(0.1f)] [SerializeField] private float departStartSpeed = 4.5f;
+        [Min(0.1f)] [SerializeField] private float departStartSpeed = 7.5f;
         [Min(0f)] [SerializeField] private float departAcceleration = 26f;
         [Min(0.1f)] [SerializeField] private float departMaxSpeed = 22f;
         [Min(0.1f)] [SerializeField] private float departLaneChangeSpeed = 6.5f;
         [Min(0f)] [SerializeField] private float departLaneLookahead = 2.0f;
         [Min(0f)] [SerializeField] private float departSafetyGap = 0.2f;
+        [SerializeField] private float departTurnBankAngle = 28f;
         [SerializeField] private float bumpShakeStrength = 0.035f;
         [SerializeField] private float bumpPunchDistance = 0.13f;
         [SerializeField] private float bumpPunchDuration = 0.3f;
@@ -658,7 +659,7 @@ namespace BusJam
             HapticFeedback.Play(HapticCue.Success);
             _audioFx.Play(Cue.Engine);
             Shake(departShakeStrength);
-            vehicle.transform.DOPunchScale(new Vector3(.12f, -.06f, 0), Mathf.Min(.3f, departPullOutDuration), 1)
+            vehicle.transform.DOPunchScale(new Vector3(.08f, -.05f, 0), Mathf.Min(.14f, departPullOutDuration * .65f), 1)
                 .SetLink(vehicle.gameObject);
             Pools.Puff(vehicle.tail.position, departPuffColor, departPuffCount);
 
@@ -682,18 +683,31 @@ namespace BusJam
 
                 agent.IsWaitingInBay = false;
                 agent.IsPullingOut = true;
-                yield return DOTween.Sequence()
-                    .SetTarget(vehicle.transform)
-                    .SetLink(vehicle.gameObject)
-                    .Join(vehicle.transform.DOMoveY(upperLaneY, departPullOutDuration).SetEase(Ease.OutSine))
-                    .Join(vehicle.transform.DORotate(Vector3.zero, departPullOutDuration).SetEase(Ease.OutSine))
-                    .Join(vehicle.count.transform.DOLocalRotate(Vector3.zero, departPullOutDuration).SetEase(Ease.OutSine))
-                    .WaitForCompletion();
-                if (vehicle == null || !vehicle.gameObject.activeInHierarchy) yield break;
+                float startAngle = Mathf.DeltaAngle(0f, vehicle.transform.eulerAngles.z);
+                float pullElapsed = 0f;
+                while (pullElapsed < departPullOutDuration)
+                {
+                    pullElapsed += Time.deltaTime;
+                    float t = Mathf.Clamp01(pullElapsed / departPullOutDuration);
+                    // InSine keeps velocity flowing smoothly into the turn instead of braking to a stop.
+                    float yEase = 1f - Mathf.Cos(t * Mathf.PI * 0.5f);
+                    Vector3 pullPos = vehicle.transform.position;
+                    pullPos.y = Mathf.Lerp(bayY, upperLaneY, yEase);
+                    vehicle.transform.position = pullPos;
+                    float angle = Mathf.Lerp(startAngle, departTurnBankAngle, Mathf.SmoothStep(0f, 1f, t));
+                    vehicle.transform.rotation = Quaternion.Euler(0f, 0f, angle);
+                    vehicle.count.transform.rotation = Quaternion.identity;
+                    if (t >= 1f) break;
+                    yield return null;
+                    if (vehicle == null || !vehicle.gameObject.activeInHierarchy) yield break;
+                }
 
                 agent.IsPullingOut = false;
                 agent.Speed = departStartSpeed;
-                vehicle.CloseRoof(Facing.Right);
+                float turnTilt = -departTurnBankAngle * 0.8f;
+                vehicle.CloseRoof(Facing.Right, resetRotation: false);
+                vehicle.transform.rotation = Quaternion.Euler(0f, 0f, turnTilt);
+                vehicle.count.transform.rotation = Quaternion.identity;
                 Pools.Puff(vehicle.tail.position, departPuffColor, exhaustPuffCount);
 
                 float exitX = departExitX;
@@ -717,8 +731,19 @@ namespace BusJam
                         float targetY = nextLane == DepartureTraffic.LowerLane ? lowerLaneY : upperLaneY;
                         yield return SwitchDepartureLane(vehicle, agent, nextLane, targetY);
                         if (vehicle == null || !vehicle.gameObject.activeInHierarchy) yield break;
+                        turnTilt = (nextLane == DepartureTraffic.LowerLane ? -1f : 1f) * departTurnBankAngle * 0.6f;
+                        vehicle.transform.rotation = Quaternion.Euler(0f, 0f, turnTilt);
+                        vehicle.count.transform.rotation = Quaternion.identity;
                         laneSwitchCooldown = 0.15f;
                         continue;
+                    }
+
+                    if (Mathf.Abs(turnTilt) > 0.05f)
+                    {
+                        turnTilt = Mathf.Lerp(turnTilt, 0f, 1f - Mathf.Exp(-20f * dt));
+                        if (Mathf.Abs(turnTilt) <= 0.05f) turnTilt = 0f;
+                        vehicle.transform.rotation = Quaternion.Euler(0f, 0f, turnTilt);
+                        vehicle.count.transform.rotation = Quaternion.identity;
                     }
 
                     agent.Speed = Mathf.Min(departMaxSpeed, agent.Speed + departAcceleration * dt);
@@ -766,30 +791,37 @@ namespace BusJam
         {
             agent.IsChangingLane = true;
             agent.TargetLane = nextLane;
-            agent.Speed = departStartSpeed;
-            Facing turnFacing = nextLane == DepartureTraffic.LowerLane ? Facing.Down : Facing.Up;
-            vehicle.CloseRoof(turnFacing);
+            float exitSpeed = Mathf.Max(departStartSpeed, agent.Speed * 0.7f);
+            bool goingDown = nextLane == DepartureTraffic.LowerLane;
+            float startY = vehicle.transform.position.y;
+            float duration = Mathf.Max(0.06f, Mathf.Abs(targetY - startY) / Mathf.Max(0.1f, departLaneChangeSpeed));
+            float bankSign = goingDown ? 1f : -1f;
+            float elapsed = 0f;
+
+            vehicle.CloseRoof(goingDown ? Facing.Down : Facing.Up, resetRotation: false);
             Pools.Puff(vehicle.tail.position, exhaustPuffColor, exhaustPuffCount);
 
             while (vehicle != null && vehicle.gameObject.activeInHierarchy)
             {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float smooth = Mathf.SmoothStep(0f, 1f, t);
                 Vector3 pos = vehicle.transform.position;
-                pos.y = Mathf.MoveTowards(pos.y, targetY, departLaneChangeSpeed * Time.deltaTime);
+                pos.y = Mathf.Lerp(startY, targetY, smooth);
                 vehicle.transform.position = pos;
-                if (Mathf.Abs(pos.y - targetY) <= 0.005f)
-                {
-                    pos.y = targetY;
-                    vehicle.transform.position = pos;
-                    break;
-                }
-
+                // Gentle steering arc into and out of the vertical lane shift.
+                float angle = Mathf.Lerp(-bankSign * 14f, bankSign * 18f, smooth);
+                vehicle.transform.rotation = Quaternion.Euler(0f, 0f, angle);
+                vehicle.count.transform.rotation = Quaternion.identity;
+                if (t >= 1f) break;
                 yield return null;
             }
 
             if (vehicle == null || !vehicle.gameObject.activeInHierarchy) yield break;
             agent.CurrentLane = nextLane;
+            agent.Speed = exitSpeed;
             agent.IsChangingLane = false;
-            vehicle.CloseRoof(Facing.Right);
+            vehicle.CloseRoof(Facing.Right, resetRotation: false);
             Pools.Puff(vehicle.tail.position, exhaustPuffColor, exhaustPuffCount);
         }
 
