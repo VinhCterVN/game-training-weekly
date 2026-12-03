@@ -86,10 +86,16 @@ namespace BusJam
         [SerializeField] private float busAlignDuration = 0.25f;
         [SerializeField] private float busParkDuration = 0.25f;
         [SerializeField] private float departShakeStrength = 0.06f;
-        [Min(0f)] [SerializeField] private float departPullOutOffset = 1.7f;
+        [Min(0f)] [SerializeField] private float departUpperLaneOffset = 1.38f;
+        [Min(0f)] [SerializeField] private float departLowerLaneOffset = 2.20f;
         [Min(0.01f)] [SerializeField] private float departPullOutDuration = 0.22f;
         [SerializeField] private float departExitX = 7.5f;
-        [SerializeField] private float departDuration = 0.5f;
+        [Min(0.1f)] [SerializeField] private float departStartSpeed = 4.5f;
+        [Min(0f)] [SerializeField] private float departAcceleration = 26f;
+        [Min(0.1f)] [SerializeField] private float departMaxSpeed = 22f;
+        [Min(0.1f)] [SerializeField] private float departLaneChangeSpeed = 6.5f;
+        [Min(0f)] [SerializeField] private float departLaneLookahead = 2.0f;
+        [Min(0f)] [SerializeField] private float departSafetyGap = 0.2f;
         [SerializeField] private float bumpShakeStrength = 0.035f;
         [SerializeField] private float bumpPunchDistance = 0.13f;
         [SerializeField] private float bumpPunchDuration = 0.3f;
@@ -122,6 +128,8 @@ namespace BusJam
         private readonly List<BusController> _buses = new();
         private readonly List<PassengerController> _passengers = new();
         private readonly List<PassengerController> _seated = new();
+        private readonly DepartureTraffic _departureTraffic = new();
+        private readonly List<(float x, float halfWidth)> _occupiedBays = new(3);
         private float _cell;
         private Vector2 _origin;
         private bool _paused, _roundOver, _loading, _homeOpen;
@@ -311,6 +319,7 @@ namespace BusJam
         {
             StopAllCoroutines();
             _activeMotions = 0;
+            _departureTraffic.Clear();
             if (gameCamera != null)
             {
                 gameCamera.transform.DOKill();
@@ -652,38 +661,136 @@ namespace BusJam
             vehicle.transform.DOPunchScale(new Vector3(.12f, -.06f, 0), Mathf.Min(.3f, departPullOutDuration), 1)
                 .SetLink(vehicle.gameObject);
             Pools.Puff(vehicle.tail.position, departPuffColor, departPuffCount);
-            // Pull below the parking bays first so departing vehicles never cut through adjacent parked cars.
-            float pullOutY = vehicle.transform.position.y - departPullOutOffset;
-            yield return DOTween.Sequence()
-                .SetTarget(vehicle.transform)
-                .SetLink(vehicle.gameObject)
-                .Join(vehicle.transform.DOMoveY(pullOutY, departPullOutDuration).SetEase(Ease.OutSine))
-                .Join(vehicle.transform.DORotate(Vector3.zero, departPullOutDuration).SetEase(Ease.OutSine))
-                .Join(vehicle.count.transform.DOLocalRotate(Vector3.zero, departPullOutDuration).SetEase(Ease.OutSine))
-                .WaitForCompletion();
-            if (vehicle == null || !vehicle.gameObject.activeInHierarchy)
+
+            float bayY = vehicle.transform.position.y;
+            float upperLaneY = bayY - departUpperLaneOffset;
+            float lowerLaneY = bayY - departLowerLaneOffset;
+            var agent = _departureTraffic.Register(
+                target,
+                vehicle.transform.position.x,
+                vehicle.HorizontalHalfLength,
+                vehicle.VerticalHalfWidth);
+
+            try
             {
+                // Hold briefly in the bay if another departing vehicle is directly underneath this bay.
+                while (!_departureTraffic.CanPullOut(agent, departSafetyGap, departPullOutDuration, departAcceleration))
+                {
+                    yield return null;
+                    if (vehicle == null || !vehicle.gameObject.activeInHierarchy) yield break;
+                }
+
+                agent.IsWaitingInBay = false;
+                agent.IsPullingOut = true;
+                yield return DOTween.Sequence()
+                    .SetTarget(vehicle.transform)
+                    .SetLink(vehicle.gameObject)
+                    .Join(vehicle.transform.DOMoveY(upperLaneY, departPullOutDuration).SetEase(Ease.OutSine))
+                    .Join(vehicle.transform.DORotate(Vector3.zero, departPullOutDuration).SetEase(Ease.OutSine))
+                    .Join(vehicle.count.transform.DOLocalRotate(Vector3.zero, departPullOutDuration).SetEase(Ease.OutSine))
+                    .WaitForCompletion();
+                if (vehicle == null || !vehicle.gameObject.activeInHierarchy) yield break;
+
+                agent.IsPullingOut = false;
+                agent.Speed = departStartSpeed;
+                vehicle.CloseRoof(Facing.Right);
+                Pools.Puff(vehicle.tail.position, departPuffColor, exhaustPuffCount);
+
+                float exitX = departExitX;
+                if (gameCamera != null) exitX = Mathf.Max(exitX, gameCamera.orthographicSize * gameCamera.aspect + 2.5f);
+                float laneSwitchCooldown = 0f;
+
+                while (agent.X < exitX)
+                {
+                    float dt = Time.deltaTime;
+                    laneSwitchCooldown = Mathf.Max(0f, laneSwitchCooldown - dt);
+
+                    if (laneSwitchCooldown <= 0f &&
+                        _departureTraffic.TryChooseLaneSwitch(
+                            agent,
+                            departLaneLookahead,
+                            departSafetyGap + 0.15f,
+                            0.6f,
+                            PopulateOccupiedBays(target),
+                            out int nextLane))
+                    {
+                        float targetY = nextLane == DepartureTraffic.LowerLane ? lowerLaneY : upperLaneY;
+                        yield return SwitchDepartureLane(vehicle, agent, nextLane, targetY);
+                        if (vehicle == null || !vehicle.gameObject.activeInHierarchy) yield break;
+                        laneSwitchCooldown = 0.15f;
+                        continue;
+                    }
+
+                    agent.Speed = Mathf.Min(departMaxSpeed, agent.Speed + departAcceleration * dt);
+                    float desiredX = agent.X + agent.Speed * dt;
+                    float clampedX = _departureTraffic.ClampAdvanceX(agent, desiredX, departSafetyGap, out bool blocked, out float blockerSpeed);
+                    if (blocked) agent.Speed = Mathf.Min(agent.Speed, Mathf.Max(blockerSpeed, departStartSpeed * 0.5f));
+                    agent.X = clampedX;
+                    Vector3 pos = vehicle.transform.position;
+                    pos.x = agent.X;
+                    vehicle.transform.position = pos;
+
+                    yield return null;
+                    if (vehicle == null || !vehicle.gameObject.activeInHierarchy) yield break;
+                }
+
+                State.Depart(target);
+                Pools.Vehicles.Release(vehicle);
+                UI.Refresh(LevelIndex, State);
+            }
+            finally
+            {
+                _departureTraffic.Unregister(agent);
                 _activeMotions = Mathf.Max(0, _activeMotions - 1);
-                yield break;
+            }
+        }
+
+        private List<(float x, float halfWidth)> PopulateOccupiedBays(int excludeVehicleId)
+        {
+            _occupiedBays.Clear();
+            if (State == null) return _occupiedBays;
+            for (int i = 0; i < State.Bays.Length; i++)
+            {
+                int vId = State.Bays[i];
+                if (vId < 0 || vId == excludeVehicleId || vId >= _buses.Count) continue;
+                var phase = State.Phases[vId];
+                bool inBay = phase == VehiclePhase.Waiting ||
+                             (phase == VehiclePhase.Departing && !_departureTraffic.HasLeftBay(vId));
+                if (inBay) _occupiedBays.Add((_buses[vId].transform.position.x, _buses[vId].VerticalHalfWidth));
             }
 
-            vehicle.CloseRoof(Facing.Right);
-            Pools.Puff(vehicle.tail.position, departPuffColor, exhaustPuffCount);
-            float exitX = departExitX;
-            if (gameCamera != null) exitX = Mathf.Max(exitX, gameCamera.orthographicSize * gameCamera.aspect + 2.5f);
-            yield return vehicle.transform.DOMoveX(exitX, departDuration)
-                .SetEase(Ease.InCubic)
-                .SetLink(vehicle.gameObject)
-                .WaitForCompletion();
-            if (vehicle == null || !vehicle.gameObject.activeInHierarchy)
+            return _occupiedBays;
+        }
+
+        private IEnumerator SwitchDepartureLane(BusController vehicle, DepartureAgent agent, int nextLane, float targetY)
+        {
+            agent.IsChangingLane = true;
+            agent.TargetLane = nextLane;
+            agent.Speed = departStartSpeed;
+            Facing turnFacing = nextLane == DepartureTraffic.LowerLane ? Facing.Down : Facing.Up;
+            vehicle.CloseRoof(turnFacing);
+            Pools.Puff(vehicle.tail.position, exhaustPuffColor, exhaustPuffCount);
+
+            while (vehicle != null && vehicle.gameObject.activeInHierarchy)
             {
-                _activeMotions = Mathf.Max(0, _activeMotions - 1);
-                yield break;
+                Vector3 pos = vehicle.transform.position;
+                pos.y = Mathf.MoveTowards(pos.y, targetY, departLaneChangeSpeed * Time.deltaTime);
+                vehicle.transform.position = pos;
+                if (Mathf.Abs(pos.y - targetY) <= 0.005f)
+                {
+                    pos.y = targetY;
+                    vehicle.transform.position = pos;
+                    break;
+                }
+
+                yield return null;
             }
-            State.Depart(target);
-            Pools.Vehicles.Release(vehicle);
-            UI.Refresh(LevelIndex, State);
-            _activeMotions--;
+
+            if (vehicle == null || !vehicle.gameObject.activeInHierarchy) yield break;
+            agent.CurrentLane = nextLane;
+            agent.IsChangingLane = false;
+            vehicle.CloseRoof(Facing.Right);
+            Pools.Puff(vehicle.tail.position, exhaustPuffColor, exhaustPuffCount);
         }
 
         private void RefreshPassengers(bool animate)

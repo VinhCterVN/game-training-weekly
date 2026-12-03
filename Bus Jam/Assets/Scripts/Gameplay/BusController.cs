@@ -72,6 +72,8 @@ namespace BusJam
         }
 
         private float ParkCell => Placement.kind == VehicleKind.Car ? parkCarCell : parkBusCell;
+        public float HorizontalHalfLength => Placement.Length * ParkCell * spriteMarginScale * 0.5f;
+        public float VerticalHalfWidth => ParkCell * spriteMarginScale * 0.5f;
 
         // Root scale that makes grid-sized art match its parked size; all layout is linear in _cell.
         public Vector3 ParkedScale => Vector3.one * (ParkCell / _cell);
