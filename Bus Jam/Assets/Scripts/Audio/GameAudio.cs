@@ -212,7 +212,7 @@ namespace BusJam
         private static AudioClip Synthesize(Cue cue)
         {
             int rate = 22050;
-            float duration = cue == Cue.Win ? 1.1f : cue == Cue.Lose ? .65f : cue == Cue.Engine ? .55f : .15f;
+            float duration = cue == Cue.Win ? 1.1f : cue == Cue.Lose ? .65f : cue == Cue.Engine ? .55f : cue == Cue.Purchase ? .38f : .15f;
             var data = new float[Mathf.CeilToInt(rate * duration)];
             float phase = 0;
             for (int i = 0; i < data.Length; i++)
@@ -225,6 +225,7 @@ namespace BusJam
                 if (cue == Cue.Engine) hz = Mathf.Lerp(70, 220, p);
                 if (cue == Cue.Win) hz = new[] { 523f, 659f, 784f, 1046f }[Mathf.Min(3, (int)(p * 4))];
                 if (cue == Cue.Lose) hz = Mathf.Lerp(310, 130, p);
+                if (cue == Cue.Purchase) hz = p < 0.42f ? 1174.66f : 1567.98f;
                 phase += hz * 2 * Mathf.PI / rate;
                 float envelope = Mathf.Min(t * 70, 1) * Mathf.Pow(1 - p, 1.5f);
                 data[i] = (Mathf.Sin(phase) + .23f * Mathf.Sin(phase * 2)) * envelope * .6f;

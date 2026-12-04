@@ -9,6 +9,7 @@ namespace BusJam
         Bump,
         Win,
         Lose,
-        Coin
+        Coin,
+        Purchase
     }
 }

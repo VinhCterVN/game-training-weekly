@@ -63,6 +63,11 @@ namespace BusJam
             _clickVfx?.Invoke();
         }
 
+        public void PlayCue(Cue cue)
+        {
+            if (_audio != null) _audio.Play(cue);
+        }
+
         private void InvokeResult(Action action)
         {
             _actionPending = true;

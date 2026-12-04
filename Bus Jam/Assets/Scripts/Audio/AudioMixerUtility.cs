@@ -44,6 +44,7 @@ namespace BusJam
         {
             Cue.Tap => AudioBus.Ui,
             Cue.Coin => AudioBus.Ui,
+            Cue.Purchase => AudioBus.Ui,
             _ => AudioBus.Gameplay
         };
     }

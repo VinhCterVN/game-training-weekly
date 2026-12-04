@@ -15,6 +15,7 @@ namespace BusJam
         [SerializeField] private AudioClip _win;
         [SerializeField] private AudioClip _lose;
         [SerializeField] private AudioClip _coin;
+        [SerializeField] private AudioClip _purchase;
 
         [Header("Music")]
         [SerializeField] private AudioClip _bgm;
@@ -75,6 +76,7 @@ namespace BusJam
             Cue.Win => _win,
             Cue.Lose => _lose,
             Cue.Coin => _coin,
+            Cue.Purchase => _purchase,
             _ => null
         };
 

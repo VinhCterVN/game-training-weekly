@@ -20,6 +20,7 @@ MonoBehaviour:
   _win: {fileID: 8300000, guid: 5dec2ac45ff5e8a47818084c5adb3909, type: 3}
   _lose: {fileID: 8300000, guid: 7324d2a01d446f640a9b3bfd61227a49, type: 3}
   _coin: {fileID: 8300000, guid: 45bb2bbe0adfaf54eaabe5668f505e52, type: 3}
+  _purchase: {fileID: 8300000, guid: c9a4d7e13f824b5192e0a51f7c6b3d84, type: 3}
   _bgm: {fileID: 8300000, guid: 611899ffa383350f1105f219a95462da, type: 3}
   _sfxVolume: 0.36
   _bgmVolume: 0.09
