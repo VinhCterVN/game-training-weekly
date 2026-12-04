@@ -1,5 +1,7 @@
+using DG.Tweening;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace BusJam
@@ -32,8 +34,34 @@ namespace BusJam
         [SerializeField] private Color activeIconColor = Color.white;
         [SerializeField] private Color inactiveIconColor = new Color(0.75f, 0.78f, 0.82f, 0.55f);
 
+        [Header("Slider Visuals")]
+        [SerializeField] private Color masterFillColor = new Color(1f, 0.78f, 0.22f, 1f);
+        [SerializeField] private Color soundFillColor = new Color(0.28f, 0.88f, 0.45f, 1f);
+        [SerializeField] private Color musicFillColor = new Color(0.22f, 0.82f, 1f, 1f);
+        [SerializeField] private Color mutedFillColor = new Color(0.43f, 0.49f, 0.61f, 1f);
+        [SerializeField] private Color activeValueColor = new Color(1f, 0.91f, 0.54f, 1f);
+        [SerializeField] private Color mutedValueColor = new Color(0.55f, 0.63f, 0.76f, 1f);
+        [SerializeField] private float handlePressScale = 1.16f;
+
+        private bool _handleFeedbackBound;
+
+        private void Awake()
+        {
+            BindHandleFeedback(masterSlider);
+            BindHandleFeedback(soundSlider);
+            BindHandleFeedback(musicSlider);
+            _handleFeedbackBound = true;
+        }
+
         private void OnEnable()
         {
+            if (!_handleFeedbackBound)
+            {
+                BindHandleFeedback(masterSlider);
+                BindHandleFeedback(soundSlider);
+                BindHandleFeedback(musicSlider);
+                _handleFeedbackBound = true;
+            }
             SyncState();
             if (sound != null) sound.onValueChanged.AddListener(OnSoundChanged);
             if (music != null) music.onValueChanged.AddListener(OnMusicChanged);
@@ -51,6 +79,9 @@ namespace BusJam
             if (masterSlider != null) masterSlider.onValueChanged.RemoveListener(OnMasterVolumeChanged);
             if (soundSlider != null) soundSlider.onValueChanged.RemoveListener(OnSoundVolumeChanged);
             if (musicSlider != null) musicSlider.onValueChanged.RemoveListener(OnMusicVolumeChanged);
+            ResetHandleScale(masterSlider);
+            ResetHandleScale(soundSlider);
+            ResetHandleScale(musicSlider);
         }
 
         private void SyncState()
@@ -66,9 +97,9 @@ namespace BusJam
             if (music != null) music.SetIsOnWithoutNotify(musicOn);
             if (haptic != null) haptic.SetIsOnWithoutNotify(hapticOn);
 
-            SyncSlider(masterSlider, masterValueLabel, masterVol, true);
-            SyncSlider(soundSlider, soundValueLabel, soundVol, soundOn);
-            SyncSlider(musicSlider, musicValueLabel, musicVol, musicOn);
+            SyncSlider(masterSlider, masterValueLabel, masterVol, masterVol > MuteThreshold, masterFillColor);
+            SyncSlider(soundSlider, soundValueLabel, soundVol, soundOn, soundFillColor);
+            SyncSlider(musicSlider, musicValueLabel, musicVol, musicOn, musicFillColor);
 
             ApplyVisual(soundFrame, soundIcon, soundOn);
             ApplyVisual(musicFrame, musicIcon, musicOn);
@@ -83,7 +114,7 @@ namespace BusJam
             }
             SettingsManager.SetSound(value);
             ApplyVisual(soundFrame, soundIcon, value);
-            SyncSlider(soundSlider, soundValueLabel, SettingsManager.SoundVolume, value);
+            SyncSlider(soundSlider, soundValueLabel, SettingsManager.SoundVolume, value, soundFillColor);
             Feedback();
         }
 
@@ -95,7 +126,7 @@ namespace BusJam
             }
             SettingsManager.SetMusic(value);
             ApplyVisual(musicFrame, musicIcon, value);
-            SyncSlider(musicSlider, musicValueLabel, SettingsManager.MusicVolume, value);
+            SyncSlider(musicSlider, musicValueLabel, SettingsManager.MusicVolume, value, musicFillColor);
             Feedback();
         }
 
@@ -109,7 +140,9 @@ namespace BusJam
         private void OnMasterVolumeChanged(float value)
         {
             SettingsManager.SetMasterVolume(value);
-            UpdateVolumeLabel(masterValueLabel, value, true);
+            bool active = value > MuteThreshold;
+            UpdateVolumeLabel(masterValueLabel, value, active);
+            ApplySliderVisual(masterSlider, masterFillColor, active);
         }
 
         private void OnSoundVolumeChanged(float value)
@@ -123,6 +156,7 @@ namespace BusJam
                 ApplyVisual(soundFrame, soundIcon, shouldBeOn);
             }
             UpdateVolumeLabel(soundValueLabel, value, shouldBeOn);
+            ApplySliderVisual(soundSlider, soundFillColor, shouldBeOn);
         }
 
         private void OnMusicVolumeChanged(float value)
@@ -136,20 +170,62 @@ namespace BusJam
                 ApplyVisual(musicFrame, musicIcon, shouldBeOn);
             }
             UpdateVolumeLabel(musicValueLabel, value, shouldBeOn);
+            ApplySliderVisual(musicSlider, musicFillColor, shouldBeOn);
         }
 
-        private static void SyncSlider(Slider slider, TMP_Text label, float volume, bool enabled)
+        private void SyncSlider(Slider slider, TMP_Text label, float volume, bool enabled, Color activeFill)
         {
             float display = enabled ? volume : 0f;
             if (slider != null) slider.SetValueWithoutNotify(display);
-            UpdateVolumeLabel(label, display, enabled);
+            bool active = enabled && display > MuteThreshold;
+            UpdateVolumeLabel(label, display, active);
+            ApplySliderVisual(slider, activeFill, active);
         }
 
-        private static void UpdateVolumeLabel(TMP_Text label, float volume, bool enabled)
+        private void UpdateVolumeLabel(TMP_Text label, float volume, bool active)
         {
             if (label == null) return;
-            int percent = enabled ? Mathf.RoundToInt(Mathf.Clamp01(volume) * 100f) : 0;
+            int percent = active ? Mathf.RoundToInt(Mathf.Clamp01(volume) * 100f) : 0;
             label.text = $"{percent}%";
+            label.color = active ? activeValueColor : mutedValueColor;
+        }
+
+        private void ApplySliderVisual(Slider slider, Color activeFill, bool active)
+        {
+            if (slider == null) return;
+            if (slider.fillRect != null && slider.fillRect.TryGetComponent(out Image fill))
+                fill.color = active ? activeFill : mutedFillColor;
+            if (slider.handleRect != null && slider.handleRect.TryGetComponent(out Image handle))
+                handle.color = active ? activeFrameColor : inactiveFrameColor;
+        }
+
+        private void BindHandleFeedback(Slider slider)
+        {
+            if (slider == null || slider.handleRect == null) return;
+            var trigger = slider.gameObject.GetComponent<EventTrigger>() ?? slider.gameObject.AddComponent<EventTrigger>();
+            AddTrigger(trigger, EventTriggerType.PointerDown, () => AnimateHandle(slider.handleRect, handlePressScale, Ease.OutBack));
+            AddTrigger(trigger, EventTriggerType.PointerUp, () => AnimateHandle(slider.handleRect, 1f, Ease.OutSine));
+        }
+
+        private static void AddTrigger(EventTrigger trigger, EventTriggerType type, System.Action callback)
+        {
+            var entry = new EventTrigger.Entry { eventID = type };
+            entry.callback.AddListener(_ => callback());
+            trigger.triggers.Add(entry);
+        }
+
+        private void AnimateHandle(RectTransform handle, float targetScale, Ease ease)
+        {
+            if (handle == null) return;
+            handle.DOKill();
+            handle.DOScale(targetScale, 0.1f).SetEase(ease).SetUpdate(true).SetLink(handle.gameObject);
+        }
+
+        private static void ResetHandleScale(Slider slider)
+        {
+            if (slider == null || slider.handleRect == null) return;
+            slider.handleRect.DOKill();
+            slider.handleRect.localScale = Vector3.one;
         }
 
         private void ApplyVisual(Image frame, Image icon, bool isOn)
