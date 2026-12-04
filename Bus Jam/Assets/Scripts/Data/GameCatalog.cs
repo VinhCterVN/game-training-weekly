@@ -6,6 +6,7 @@ namespace BusJam
     {
         public LevelDataSO[] levels;
         public VehicleArt[] vehicles;
+        public VehicleSkinSet[] skinSets;
         // public Sprite background, passenger, exhaust;
         // public Font font;
         public Material greenVehicleMaterial;
@@ -25,9 +26,53 @@ namespace BusJam
 
         public Sprite Vehicle(VehicleKind kind, ColorID color, Facing facing, bool open)
         {
-            foreach (var art in vehicles)
-                if (art.kind == kind && art.color == color)
-                    return (open ? art.seats : art.closed)[(int)facing];
+            return Vehicle(kind, color, facing, open, SaveData.GetEquippedSet(kind));
+        }
+
+        public Sprite Vehicle(VehicleKind kind, ColorID color, Facing facing, bool open, string setId)
+        {
+            if (!string.IsNullOrEmpty(setId) && setId != SaveData.DefaultVehicleSetId && skinSets != null)
+            {
+                var fromSet = FindSpriteInSet(skinSets, setId, kind, color, facing, open);
+                if (fromSet != null) return fromSet;
+            }
+
+            return FindSprite(vehicles, kind, color, facing, open);
+        }
+
+        public Sprite GetSetPreviewSprite(VehicleKind kind, string setId, ColorID previewColor = ColorID.Red)
+        {
+            return Vehicle(kind, previewColor, Facing.Right, open: false, setId);
+        }
+
+        private static Sprite FindSpriteInSet(
+            VehicleSkinSet[] sets,
+            string setId,
+            VehicleKind kind,
+            ColorID color,
+            Facing facing,
+            bool open)
+        {
+            foreach (var set in sets)
+            {
+                if (set == null || set.kind != kind || !string.Equals(set.setId, setId, System.StringComparison.Ordinal))
+                    continue;
+                var sprite = FindSprite(set.art, kind, color, facing, open);
+                if (sprite != null) return sprite;
+            }
+            return null;
+        }
+
+        private static Sprite FindSprite(VehicleArt[] list, VehicleKind kind, ColorID color, Facing facing, bool open)
+        {
+            if (list == null) return null;
+            int dir = (int)facing;
+            foreach (var art in list)
+            {
+                if (art == null || art.kind != kind || art.color != color) continue;
+                var sprites = open ? art.seats : art.closed;
+                if (sprites != null && dir >= 0 && dir < sprites.Length) return sprites[dir];
+            }
             return null;
         }
 

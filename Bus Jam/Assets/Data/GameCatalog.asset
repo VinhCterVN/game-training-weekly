@@ -120,6 +120,219 @@ MonoBehaviour:
     - {fileID: 21300000, guid: b1dc4d9791898b74a93d667f5afd4051, type: 3}
     - {fileID: 21300000, guid: 108147909755434428911852e5d0f720, type: 3}
     - {fileID: 21300000, guid: 2481be0edaffdc4438fc78912a1023d0, type: 3}
+  skinSets:
+  - setId: retro_car
+    displayName: Retro Classic
+    kind: 0
+    priceCoins: 3500
+    art:
+    - kind: 0
+      color: 0
+      closed:
+      - {fileID: 21300000, guid: 5648f648550b72fa1d452264e5d30367, type: 3}
+      - {fileID: 21300000, guid: cbaf401495a8414330615be006f1fdb8, type: 3}
+      - {fileID: 21300000, guid: 5bfe8f872787dbcdcd7a0cc1dbd4ea0e, type: 3}
+      - {fileID: 21300000, guid: e6f7c06deae20150715b46a66854aba8, type: 3}
+      seats:
+      - {fileID: 21300000, guid: e5ecc556fff953148b19851ff4ed2c8f, type: 3}
+      - {fileID: 21300000, guid: 74e028d7789649f65f041bdd4bee52e1, type: 3}
+      - {fileID: 21300000, guid: 99c2923e05f5386ca42a830e27400bb5, type: 3}
+      - {fileID: 21300000, guid: 38b0ec408e2e484e3192adb6f779a759, type: 3}
+    - kind: 0
+      color: 1
+      closed:
+      - {fileID: 21300000, guid: 0c8c23169b74a92835eb6ea5dae26e80, type: 3}
+      - {fileID: 21300000, guid: c8426166dda326295fdb15375426cb1c, type: 3}
+      - {fileID: 21300000, guid: d586798fcacd888555217983c3696c74, type: 3}
+      - {fileID: 21300000, guid: fa49cdd49c8427b324584b7fe981637b, type: 3}
+      seats:
+      - {fileID: 21300000, guid: fa795f853fd76c56eb508af221923b0d, type: 3}
+      - {fileID: 21300000, guid: 4c207f48c40914dc39675e3b3de30065, type: 3}
+      - {fileID: 21300000, guid: 3ef84e68c3d24f27196ae8028014281e, type: 3}
+      - {fileID: 21300000, guid: 6f7bd443166b2e22de6085a852632ca1, type: 3}
+    - kind: 0
+      color: 2
+      closed:
+      - {fileID: 21300000, guid: 54404a903f4be60f203e3393c37faafe, type: 3}
+      - {fileID: 21300000, guid: bee3119ea3cb379a00d1ea7d6ccac220, type: 3}
+      - {fileID: 21300000, guid: d0724b7b7afb3ec41c96c38d3fe4c60e, type: 3}
+      - {fileID: 21300000, guid: d7dab9d5a1e0462cca8922efed9ae723, type: 3}
+      seats:
+      - {fileID: 21300000, guid: 6bd6adaa9254064ade9ee04b682b1971, type: 3}
+      - {fileID: 21300000, guid: 4698f48d81b6426afcf08d38dde94b9e, type: 3}
+      - {fileID: 21300000, guid: e2b83b93419d743e7aa966bccb11c621, type: 3}
+      - {fileID: 21300000, guid: ce5961681e58e7ba7aac384ffae0c1f7, type: 3}
+    - kind: 0
+      color: 3
+      closed:
+      - {fileID: 21300000, guid: 5648f648550b72fa1d452264e5d30367, type: 3}
+      - {fileID: 21300000, guid: cbaf401495a8414330615be006f1fdb8, type: 3}
+      - {fileID: 21300000, guid: 5bfe8f872787dbcdcd7a0cc1dbd4ea0e, type: 3}
+      - {fileID: 21300000, guid: e6f7c06deae20150715b46a66854aba8, type: 3}
+      seats:
+      - {fileID: 21300000, guid: e5ecc556fff953148b19851ff4ed2c8f, type: 3}
+      - {fileID: 21300000, guid: 74e028d7789649f65f041bdd4bee52e1, type: 3}
+      - {fileID: 21300000, guid: 99c2923e05f5386ca42a830e27400bb5, type: 3}
+      - {fileID: 21300000, guid: 38b0ec408e2e484e3192adb6f779a759, type: 3}
+  - setId: contemporary_car
+    displayName: Contemporary
+    kind: 0
+    priceCoins: 3500
+    art:
+    - kind: 0
+      color: 0
+      closed:
+      - {fileID: 21300000, guid: 7d948e161f43c3ff8856679acf5a57c4, type: 3}
+      - {fileID: 21300000, guid: 5b7b330cb9bc3fac8e5fbe70186fdc78, type: 3}
+      - {fileID: 21300000, guid: b12d1ad6d75e24be1766eb7aeef5f051, type: 3}
+      - {fileID: 21300000, guid: 32aa81f677cd9bfe57ebaa2c596a4381, type: 3}
+      seats:
+      - {fileID: 21300000, guid: 8efb606869dbf36941afd5cae9004784, type: 3}
+      - {fileID: 21300000, guid: 80835aabc3b84c48826a5a13ae167b14, type: 3}
+      - {fileID: 21300000, guid: 0de91afa2efc9128b395ef66e1140fce, type: 3}
+      - {fileID: 21300000, guid: adb197f893089861081f459c4c44fdbb, type: 3}
+    - kind: 0
+      color: 1
+      closed:
+      - {fileID: 21300000, guid: fba61b53eefce880d83919e0fdfc4cc6, type: 3}
+      - {fileID: 21300000, guid: cf6cd9a4b10e0a231acd6807085fecdd, type: 3}
+      - {fileID: 21300000, guid: bdb5406a2c96f1ac4cdd59e7fb22c1f9, type: 3}
+      - {fileID: 21300000, guid: 39651d255506a869118b63c62afc1f70, type: 3}
+      seats:
+      - {fileID: 21300000, guid: 23875cbe81122909d3c7c824fb01c887, type: 3}
+      - {fileID: 21300000, guid: 6a8845a381b324aa822bdb28b73be100, type: 3}
+      - {fileID: 21300000, guid: 1d0f46a5cd21f5ef98d6af59ada29d1e, type: 3}
+      - {fileID: 21300000, guid: 4429aae95f98bf7ee80cfe765bfb67ba, type: 3}
+    - kind: 0
+      color: 2
+      closed:
+      - {fileID: 21300000, guid: ce2312bfe34dc4b80b47f6131dfae142, type: 3}
+      - {fileID: 21300000, guid: 5121c8d8d3da7f658a34019d2914ab56, type: 3}
+      - {fileID: 21300000, guid: 8efd862c5ddb5f30315909290f79c3a2, type: 3}
+      - {fileID: 21300000, guid: 77c33afc42813d72a8627cd208451977, type: 3}
+      seats:
+      - {fileID: 21300000, guid: 3d005e01d38e7cbe7cc2ea0b5683a033, type: 3}
+      - {fileID: 21300000, guid: 1fdf32c9aeeda713e5b1a4ecbfc2a5a4, type: 3}
+      - {fileID: 21300000, guid: 72c812be56bda95205ba97312efe1d9d, type: 3}
+      - {fileID: 21300000, guid: dd1450f09f27e4c90caec6ab59251a04, type: 3}
+    - kind: 0
+      color: 3
+      closed:
+      - {fileID: 21300000, guid: 7d948e161f43c3ff8856679acf5a57c4, type: 3}
+      - {fileID: 21300000, guid: 5b7b330cb9bc3fac8e5fbe70186fdc78, type: 3}
+      - {fileID: 21300000, guid: b12d1ad6d75e24be1766eb7aeef5f051, type: 3}
+      - {fileID: 21300000, guid: 32aa81f677cd9bfe57ebaa2c596a4381, type: 3}
+      seats:
+      - {fileID: 21300000, guid: 8efb606869dbf36941afd5cae9004784, type: 3}
+      - {fileID: 21300000, guid: 80835aabc3b84c48826a5a13ae167b14, type: 3}
+      - {fileID: 21300000, guid: 0de91afa2efc9128b395ef66e1140fce, type: 3}
+      - {fileID: 21300000, guid: adb197f893089861081f459c4c44fdbb, type: 3}
+  - setId: retro_bus
+    displayName: Retro Classic
+    kind: 1
+    priceCoins: 3500
+    art:
+    - kind: 1
+      color: 0
+      closed:
+      - {fileID: 21300000, guid: 76af7c63398397a1b29b7c3684bb5b72, type: 3}
+      - {fileID: 21300000, guid: 1251bbc59361734a0ee49320331a6acb, type: 3}
+      - {fileID: 21300000, guid: f1c2173fc760129aef371f1a8d7d18bc, type: 3}
+      - {fileID: 21300000, guid: 672a6974a753d055741d0513773207d0, type: 3}
+      seats:
+      - {fileID: 21300000, guid: e019833c26bebe53d4f45e6554584d3a, type: 3}
+      - {fileID: 21300000, guid: d11020d2b48315ea92ed34043c7511ec, type: 3}
+      - {fileID: 21300000, guid: 449b44c5bab6394f6830837493b0a1db, type: 3}
+      - {fileID: 21300000, guid: 2dfe45fe6665369c739174e603ce43c1, type: 3}
+    - kind: 1
+      color: 1
+      closed:
+      - {fileID: 21300000, guid: 5e6e358d1befb886ea4f3b2df0f75450, type: 3}
+      - {fileID: 21300000, guid: fbce90127e8ccd54604ae320fdb10ade, type: 3}
+      - {fileID: 21300000, guid: 97fe848793456146f83646abca9eda60, type: 3}
+      - {fileID: 21300000, guid: 0a4a4aaa5671bfe1a923c4372eb686be, type: 3}
+      seats:
+      - {fileID: 21300000, guid: a2069510c9b73c911c15012091487fcc, type: 3}
+      - {fileID: 21300000, guid: 84e54a71d52651f9f984e6daef7a90a2, type: 3}
+      - {fileID: 21300000, guid: ae7324591460911364127a364622674c, type: 3}
+      - {fileID: 21300000, guid: dda5feb06bcb0bae51a78d9c17e0b91f, type: 3}
+    - kind: 1
+      color: 2
+      closed:
+      - {fileID: 21300000, guid: c522f4485ddea109afbed689cef34de6, type: 3}
+      - {fileID: 21300000, guid: 69e6fe1198c7d67b91f1cf2bac63ef3e, type: 3}
+      - {fileID: 21300000, guid: 29aade10ad3a6216331ad0497476e7ff, type: 3}
+      - {fileID: 21300000, guid: 6acbce23b7daf201d03b8dfa1839adbd, type: 3}
+      seats:
+      - {fileID: 21300000, guid: a0dfad4415c9e36699e558e2b10d5687, type: 3}
+      - {fileID: 21300000, guid: cf359704700435db0969ab3b44bc2eb3, type: 3}
+      - {fileID: 21300000, guid: ef337d84bbac84c488b94af67678742f, type: 3}
+      - {fileID: 21300000, guid: 9eaba311948163441411ec06766d8d0a, type: 3}
+    - kind: 1
+      color: 3
+      closed:
+      - {fileID: 21300000, guid: 76af7c63398397a1b29b7c3684bb5b72, type: 3}
+      - {fileID: 21300000, guid: 1251bbc59361734a0ee49320331a6acb, type: 3}
+      - {fileID: 21300000, guid: f1c2173fc760129aef371f1a8d7d18bc, type: 3}
+      - {fileID: 21300000, guid: 672a6974a753d055741d0513773207d0, type: 3}
+      seats:
+      - {fileID: 21300000, guid: e019833c26bebe53d4f45e6554584d3a, type: 3}
+      - {fileID: 21300000, guid: d11020d2b48315ea92ed34043c7511ec, type: 3}
+      - {fileID: 21300000, guid: 449b44c5bab6394f6830837493b0a1db, type: 3}
+      - {fileID: 21300000, guid: 2dfe45fe6665369c739174e603ce43c1, type: 3}
+  - setId: contemporary_bus
+    displayName: Contemporary
+    kind: 1
+    priceCoins: 3500
+    art:
+    - kind: 1
+      color: 0
+      closed:
+      - {fileID: 21300000, guid: 797820ce1e9ed70d34e5911aea215392, type: 3}
+      - {fileID: 21300000, guid: 737ec57ad7ce68a1017e72df1c866196, type: 3}
+      - {fileID: 21300000, guid: d70a517e53886b51df1202fd03980168, type: 3}
+      - {fileID: 21300000, guid: 9d887e0c59271a6a5f33460dff80cb94, type: 3}
+      seats:
+      - {fileID: 21300000, guid: 69b724b737e22469d722d942a74bf28e, type: 3}
+      - {fileID: 21300000, guid: c4bf1f6e8de7c44cc44240c3905a4c95, type: 3}
+      - {fileID: 21300000, guid: 972468915980f9275898581bb12a321a, type: 3}
+      - {fileID: 21300000, guid: 88aeae1763a50f584d5707d0566161a2, type: 3}
+    - kind: 1
+      color: 1
+      closed:
+      - {fileID: 21300000, guid: 51d2eef5452d60dce7a14b602cbe0062, type: 3}
+      - {fileID: 21300000, guid: cbcf1b25345c3c8bc1512275de8764d2, type: 3}
+      - {fileID: 21300000, guid: 45b5aba8be6d1c3f2976fe4504ad23a3, type: 3}
+      - {fileID: 21300000, guid: e4b795d79e99b38386ca8d7559cabfe6, type: 3}
+      seats:
+      - {fileID: 21300000, guid: 861dfc2b1fae65d8136fbdd191c56430, type: 3}
+      - {fileID: 21300000, guid: d226a90c2e212cae3cefac5d5e6cae23, type: 3}
+      - {fileID: 21300000, guid: 28fd18b0861c73828b6cbb28589c57a8, type: 3}
+      - {fileID: 21300000, guid: da53fb9665e0ef0bdf051dca130c7bdb, type: 3}
+    - kind: 1
+      color: 2
+      closed:
+      - {fileID: 21300000, guid: 0cca47f34b265e2facda6549e488f352, type: 3}
+      - {fileID: 21300000, guid: e5c10e88d1c49d7f99f124136a7ae1e0, type: 3}
+      - {fileID: 21300000, guid: 55e60d6802571a8652252adb650a287e, type: 3}
+      - {fileID: 21300000, guid: 6e0cc13cd0c6151c9ea60edbc147880f, type: 3}
+      seats:
+      - {fileID: 21300000, guid: 43375a3e398cbf7a822866ee94a7d46c, type: 3}
+      - {fileID: 21300000, guid: 6d60ffc399b2d7d4e90b0b3eea42b45c, type: 3}
+      - {fileID: 21300000, guid: 8fd42ccb7932bc00a7793ba3223ea514, type: 3}
+      - {fileID: 21300000, guid: f4c2bf0211b52ef0244d650b58ea4ad2, type: 3}
+    - kind: 1
+      color: 3
+      closed:
+      - {fileID: 21300000, guid: 797820ce1e9ed70d34e5911aea215392, type: 3}
+      - {fileID: 21300000, guid: 737ec57ad7ce68a1017e72df1c866196, type: 3}
+      - {fileID: 21300000, guid: d70a517e53886b51df1202fd03980168, type: 3}
+      - {fileID: 21300000, guid: 9d887e0c59271a6a5f33460dff80cb94, type: 3}
+      seats:
+      - {fileID: 21300000, guid: 69b724b737e22469d722d942a74bf28e, type: 3}
+      - {fileID: 21300000, guid: c4bf1f6e8de7c44cc44240c3905a4c95, type: 3}
+      - {fileID: 21300000, guid: 972468915980f9275898581bb12a321a, type: 3}
+      - {fileID: 21300000, guid: 88aeae1763a50f584d5707d0566161a2, type: 3}
   greenVehicleMaterial: {fileID: 2100000, guid: 0d779da4a1f821941b82e682a21d7bfa, type: 2}
   busPrefab: {fileID: 5293516988660083341, guid: 9ce857691f7646748b7202a85d103262, type: 3}
   passengerPrefab: {fileID: 3049062509254964760, guid: 96cd637d3f3ea7647bdbe4303b8ec09c, type: 3}

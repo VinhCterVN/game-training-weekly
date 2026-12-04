@@ -12,10 +12,10 @@ namespace BusJam
         [SerializeField] private HUDController hud;
         [SerializeField] private CoinFlyEffect coinEffect;
         [SerializeField] private TMP_Text title, body, primaryLabel, secondaryLabel;
-        [SerializeField] private TMP_Text homeCoins, shopCoins, homeLevelLabel;
+        [SerializeField] private TMP_Text homeCoins, shopCoins, collectionCoins, homeLevelLabel;
         [SerializeField] private Button play, homeSettings, settings, restart, home, closePopup;
         [SerializeField] private Button primary, secondary, closeSettings;
-        [SerializeField] private Button homeTab, shopTab, shopClose;
+        [SerializeField] private Button homeTab, shopTab, shopClose, collectionTab, collectionClose;
 
         [Header("Layout Settings")]
         [SerializeField] private float primaryYWithSecondary = -55f;
@@ -41,6 +41,8 @@ namespace BusJam
             Bind(homeTab, () => manager.ShowHome(instant: true));
             Bind(shopTab, () => manager.ShowShop(instant: true));
             Bind(shopClose, () => manager.ShowHome(instant: true));
+            Bind(collectionTab, () => manager.ShowCollections(instant: true));
+            Bind(collectionClose, () => manager.ShowHome(instant: true));
             Bind(primary, () => InvokeResult(_primaryAction));
             Bind(secondary, () => InvokeResult(_secondaryAction));
         }
@@ -91,6 +93,7 @@ namespace BusJam
 
         public void ShowHome(bool instant = false) => manager.ShowHome(instant);
         public void ShowShop(bool instant = false) => manager.ShowShop(instant);
+        public void ShowCollections(bool instant = false) => manager.ShowCollections(instant);
         public void ShowSettings(bool withOptions = false) => manager.ShowSettings(withOptions);
         public void CloseSettings(Action completed) => manager.CloseSettings(completed);
         public void Hide() => manager.CloseResult();
@@ -101,6 +104,7 @@ namespace BusJam
             string formatted = coins.ToString("N0");
             if (homeCoins != null) homeCoins.text = formatted;
             if (shopCoins != null) shopCoins.text = formatted;
+            if (collectionCoins != null) collectionCoins.text = formatted;
         }
 
         // Display only: the game already credited `reward`; this animates the shown balance from `from` to from + reward.
@@ -113,6 +117,7 @@ namespace BusJam
                 string formatted = shown.ToString("N0");
                 if (homeCoins != null) homeCoins.text = formatted;
                 if (shopCoins != null) shopCoins.text = formatted;
+                if (collectionCoins != null) collectionCoins.text = formatted;
                 _audio.Play(Cue.Coin);
             }, completed);
         }

@@ -8,23 +8,29 @@ namespace BusJam
         [Header("Screens")]
         [SerializeField] private ScreenView _homeScreen;
         [SerializeField] private ScreenView _shopScreen;
+        [SerializeField] private ScreenView _collectionScreen;
         [SerializeField] private GameObject _gameplayHud;
         [SerializeField] private GameObject _bottomNavBar;
         [SerializeField] private RectTransform _navSelectionHighlight;
         [SerializeField] private float _navHighlightHorizontalExpand = 8f;
         [SerializeField] private RectTransform _homeTabAnchor;
         [SerializeField] private RectTransform _shopTabAnchor;
+        [SerializeField] private RectTransform _collectionTabAnchor;
 
         [Header("Popups")]
         [SerializeField] private PopupView _result;
         [SerializeField] private PopupView _settings;
 
         public bool ModalVisible => (_result != null && _result.Visible) || (_settings != null && _settings.Visible);
-        public bool MenuVisible => (_homeScreen != null && _homeScreen.Visible) || (_shopScreen != null && _shopScreen.Visible);
+        public bool MenuVisible =>
+            (_homeScreen != null && _homeScreen.Visible) ||
+            (_shopScreen != null && _shopScreen.Visible) ||
+            (_collectionScreen != null && _collectionScreen.Visible);
 
         public void ShowHome(bool instant = false)
         {
             if (_shopScreen != null) _shopScreen.Hide(instant: true);
+            if (_collectionScreen != null) _collectionScreen.Hide(instant: true);
             if (_gameplayHud != null) _gameplayHud.SetActive(false);
             if (_bottomNavBar != null) _bottomNavBar.SetActive(true);
             MoveNavHighlight(_homeTabAnchor);
@@ -34,16 +40,28 @@ namespace BusJam
         public void ShowShop(bool instant = false)
         {
             if (_homeScreen != null) _homeScreen.Hide(instant: true);
+            if (_collectionScreen != null) _collectionScreen.Hide(instant: true);
             if (_gameplayHud != null) _gameplayHud.SetActive(false);
             if (_bottomNavBar != null) _bottomNavBar.SetActive(true);
             MoveNavHighlight(_shopTabAnchor);
             if (_shopScreen != null) _shopScreen.Show(instant);
         }
 
+        public void ShowCollections(bool instant = false)
+        {
+            if (_homeScreen != null) _homeScreen.Hide(instant: true);
+            if (_shopScreen != null) _shopScreen.Hide(instant: true);
+            if (_gameplayHud != null) _gameplayHud.SetActive(false);
+            if (_bottomNavBar != null) _bottomNavBar.SetActive(true);
+            MoveNavHighlight(_collectionTabAnchor);
+            if (_collectionScreen != null) _collectionScreen.Show(instant);
+        }
+
         public void ShowGameplay(Action completed = null)
         {
             if (_bottomNavBar != null) _bottomNavBar.SetActive(false);
             if (_shopScreen != null) _shopScreen.Hide(instant: true);
+            if (_collectionScreen != null) _collectionScreen.Hide(instant: true);
             if (_gameplayHud != null) _gameplayHud.SetActive(true);
             if (_homeScreen != null && _homeScreen.Visible)
                 _homeScreen.Hide(completed);

@@ -9,7 +9,12 @@ namespace BusJam
         private const string CoinsKey = "BusJam.Coins";
         private const string BalanceCentsKey = "BusJam.BalanceCents";
         private const string OfferPurchasedPrefix = "BusJam.OfferPurchased.";
+        private const string VehicleSetOwnedPrefix = "BusJam.VehicleSetOwned.";
+        private const string EquippedCarSetKey = "BusJam.EquippedCarSet";
+        private const string EquippedBusSetKey = "BusJam.EquippedBusSet";
         public const int DefaultBalanceCents = 1000;
+        public const string DefaultVehicleSetId = "default";
+        public const int VehicleSetPriceCoins = 3500;
 
         public static int Level
         {
@@ -37,6 +42,48 @@ namespace BusJam
             if (string.IsNullOrEmpty(offerId)) return;
             PlayerPrefs.SetInt(OfferPurchasedPrefix + offerId, 1);
             PlayerPrefs.Save();
+        }
+
+        public static bool IsVehicleSetOwned(string setId)
+        {
+            if (string.IsNullOrEmpty(setId) || setId == DefaultVehicleSetId) return true;
+            return PlayerPrefs.GetInt(VehicleSetOwnedPrefix + setId, 0) != 0;
+        }
+
+        public static void MarkVehicleSetOwned(string setId)
+        {
+            if (string.IsNullOrEmpty(setId) || setId == DefaultVehicleSetId) return;
+            PlayerPrefs.SetInt(VehicleSetOwnedPrefix + setId, 1);
+            PlayerPrefs.Save();
+        }
+
+        public static string EquippedCarSet
+        {
+            get => PlayerPrefs.GetString(EquippedCarSetKey, DefaultVehicleSetId);
+            set
+            {
+                PlayerPrefs.SetString(EquippedCarSetKey, string.IsNullOrEmpty(value) ? DefaultVehicleSetId : value);
+                PlayerPrefs.Save();
+            }
+        }
+
+        public static string EquippedBusSet
+        {
+            get => PlayerPrefs.GetString(EquippedBusSetKey, DefaultVehicleSetId);
+            set
+            {
+                PlayerPrefs.SetString(EquippedBusSetKey, string.IsNullOrEmpty(value) ? DefaultVehicleSetId : value);
+                PlayerPrefs.Save();
+            }
+        }
+
+        public static string GetEquippedSet(VehicleKind kind) =>
+            kind == VehicleKind.Car ? EquippedCarSet : EquippedBusSet;
+
+        public static void SetEquippedSet(VehicleKind kind, string setId)
+        {
+            if (kind == VehicleKind.Car) EquippedCarSet = setId;
+            else EquippedBusSet = setId;
         }
     }
 }
