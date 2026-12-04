@@ -69,6 +69,15 @@ namespace BusJam
                 completed?.Invoke();
         }
 
+        public void ShowGameplayInstant()
+        {
+            if (_bottomNavBar != null) _bottomNavBar.SetActive(false);
+            if (_homeScreen != null) _homeScreen.Hide(instant: true);
+            if (_shopScreen != null) _shopScreen.Hide(instant: true);
+            if (_collectionScreen != null) _collectionScreen.Hide(instant: true);
+            if (_gameplayHud != null) _gameplayHud.SetActive(true);
+        }
+
         public void ShowResult(bool isWin) => _result.Open(isWin: isWin);
         public void CloseResult(Action completed = null) => _result.Close(completed);
         public void ShowSettings(bool withOptions = false) => _settings.Open(withOptions);

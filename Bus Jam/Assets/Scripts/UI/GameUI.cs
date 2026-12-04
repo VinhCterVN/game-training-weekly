@@ -11,6 +11,7 @@ namespace BusJam
         [SerializeField] private UIManager manager;
         [SerializeField] private HUDController hud;
         [SerializeField] private CoinFlyEffect coinEffect;
+        [SerializeField] private ScreenTransitionView transition;
         [SerializeField] private TMP_Text title, body, primaryLabel, secondaryLabel;
         [SerializeField] private TMP_Text homeCoins, shopCoins, collectionCoins, homeLevelLabel;
         [SerializeField] private Button play, homeSettings, settings, restart, home, closePopup;
@@ -26,12 +27,14 @@ namespace BusJam
         private GameAudio _audio;
         private bool _actionPending;
 
+        public bool IsTransitioning => transition != null && transition.IsTransitioning;
+
         public void Initialize(Action onPlay, Action onHomeSettings, Action onSettings, Action retry, Action onHome,
             Action onClose, GameAudio gAudio, Action clickVfx)
         {
             _audio = gAudio;
             _clickVfx = clickVfx;
-            Bind(play, () => manager.ShowGameplay(onPlay));
+            Bind(play, onPlay);
             Bind(homeSettings, onHomeSettings);
             Bind(settings, onSettings);
             Bind(restart, retry);
@@ -52,7 +55,7 @@ namespace BusJam
             if (button == null) return;
             button.onClick.AddListener(() =>
             {
-                if (_actionPending || coinEffect.IsPlaying) return;
+                if (_actionPending || coinEffect.IsPlaying || IsTransitioning) return;
                 ClickFeedback();
                 action?.Invoke();
             });
@@ -94,9 +97,32 @@ namespace BusJam
         public void ShowHome(bool instant = false) => manager.ShowHome(instant);
         public void ShowShop(bool instant = false) => manager.ShowShop(instant);
         public void ShowCollections(bool instant = false) => manager.ShowCollections(instant);
+        public void ShowGameplayInstant() => manager.ShowGameplayInstant();
         public void ShowSettings(bool withOptions = false) => manager.ShowSettings(withOptions);
         public void CloseSettings(Action completed) => manager.CloseSettings(completed);
         public void Hide() => manager.CloseResult();
+
+        public void PlayStartupLoading(Action onReadyToReveal, Action onCompleted = null)
+        {
+            if (transition != null)
+                transition.PlayStartupLoading(onReadyToReveal, onCompleted);
+            else
+            {
+                onReadyToReveal?.Invoke();
+                onCompleted?.Invoke();
+            }
+        }
+
+        public void PlayLevelTransition(int levelIndex, Action onMidpointLoad, Action onCompleted = null)
+        {
+            if (transition != null)
+                transition.PlayLevelTransition(levelIndex, onMidpointLoad, onCompleted);
+            else
+            {
+                onMidpointLoad?.Invoke();
+                onCompleted?.Invoke();
+            }
+        }
 
         public void SetCoins(int coins)
         {

@@ -213,7 +213,7 @@ namespace BusJam
             _roundPresenter = new RoundResultPresenter(this, UI);
             FitCamera();
             UI.SetCoins(SaveData.Coins);
-            ShowHome(instant: true);
+            UI.PlayStartupLoading(() => ShowHome(instant: true));
         }
 
         private void Update()
@@ -229,8 +229,8 @@ namespace BusJam
             }
 
             if (Screen.width != _width || Screen.height != _height) FitCamera();
-            if (Input.GetKeyDown(KeyCode.Escape) && !_homeOpen) TogglePause();
-            if (_homeOpen || _loading || State == null || _roundOver || _paused) return;
+            if (Input.GetKeyDown(KeyCode.Escape) && !_homeOpen && !UI.IsTransitioning) TogglePause();
+            if (_homeOpen || _loading || UI.IsTransitioning || State == null || _roundOver || _paused) return;
             LaunchNextPassenger();
             if (!IsBusy)
             {
@@ -955,18 +955,31 @@ namespace BusJam
         }
 
         // Decides what follows a win: next level, or back to level 0 after the last one.
-        public void AdvanceLevel() => LoadLevel(LevelIndex >= catalog.levels.Length - 1 ? 0 : LevelIndex + 1);
-        public void RetryLevel() => LoadLevel(LevelIndex);
+        public void AdvanceLevel() => TransitionToLevel(LevelIndex >= catalog.levels.Length - 1 ? 0 : LevelIndex + 1);
+        public void RetryLevel() => TransitionToLevel(LevelIndex);
+
+        private void TransitionToLevel(int targetIndex, bool enterFromHome = false)
+        {
+            int clamped = Mathf.Clamp(targetIndex, 0, catalog.levels.Length - 1);
+            UI.PlayLevelTransition(clamped, () =>
+            {
+                if (enterFromHome)
+                {
+                    _homeOpen = false;
+                    _paused = false;
+                    Time.timeScale = 1;
+                    _audioFx?.SetPausedMix(false);
+                    UI.ShowGameplayInstant();
+                    if (gameplaySceneryRoot != null) gameplaySceneryRoot.SetActive(true);
+                    FitCamera();
+                }
+                LoadLevel(clamped);
+            });
+        }
 
         private void StartPlaying()
         {
-            _homeOpen = false;
-            _paused = false;
-            Time.timeScale = 1;
-            _audioFx?.SetPausedMix(false);
-            if (gameplaySceneryRoot != null) gameplaySceneryRoot.SetActive(true);
-            FitCamera();
-            LoadLevel(Mathf.Clamp(SaveData.Level, 0, catalog.levels.Length - 1));
+            TransitionToLevel(Mathf.Clamp(SaveData.Level, 0, catalog.levels.Length - 1), enterFromHome: true);
         }
 
         private void ShowHome(bool instant = false)
@@ -1013,7 +1026,7 @@ namespace BusJam
         private void ConfirmRetry()
         {
             CloseSettings();
-            LoadLevel(LevelIndex);
+            TransitionToLevel(LevelIndex);
         }
 
         private void OnDestroy()
