@@ -2,7 +2,6 @@ using System;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace BusJam
 {
@@ -13,34 +12,37 @@ namespace BusJam
         [SerializeField] private RectTransform cardRect;
         [SerializeField] private TMP_Text titleLabel;
         [SerializeField] private TMP_Text subtitleLabel;
-        [SerializeField] private TMP_Text percentLabel;
-        [SerializeField] private RectTransform progressTrack;
-        [SerializeField] private Image progressFill;
-        [SerializeField] private RectTransform busBadgeRect;
+        [SerializeField] private RectTransform vehicleTrack;
+        [SerializeField] private RectTransform vehicleBadgeRect;
 
         [Header("Timing")]
-        [SerializeField] private float startupLoadDuration = 1.2f;
-        [SerializeField] private float startupHoldDuration = 0.14f;
+        [SerializeField] private float startupLoadDuration = 1.25f;
         [SerializeField] private float fadeInDuration = 0.22f;
-        [SerializeField] private float levelSweepDuration = 0.36f;
+        [SerializeField] private float levelHoldDuration = 0.55f;
         [SerializeField] private float fadeOutDuration = 0.28f;
+
+        [Header("Vehicle Loop Animation")]
+        [SerializeField] private float vehicleLegDuration = 0.65f;
+        [SerializeField] private float vehicleBobHeight = 5f;
+        [SerializeField] private float vehicleBobDuration = 0.18f;
 
         public bool IsTransitioning { get; private set; }
 
         private Sequence _sequence;
-        private float _progress;
+        private Sequence _vehicleLoop;
+        private Tween _vehicleBob;
+        private float _vehicleBaseY;
+        private bool _baseYCaptured;
 
         public static string FormatLevelBanner(int zeroBasedLevelIndex) =>
             $"LEVEL {Math.Max(0, zeroBasedLevelIndex) + 1}";
 
-        public static float ComputeProgressFill(float normalized) =>
-            normalized < 0f ? 0f : (normalized > 1f ? 1f : normalized);
-
-        public static string FormatPercent(float normalized) =>
-            $"{Math.Max(0, Math.Min(100, (int)Math.Round(ComputeProgressFill(normalized) * 100f)))}%";
+        public static float ComputeVehicleHalfSpan(float trackWidth, float badgeWidth) =>
+            Math.Max(0f, (trackWidth - badgeWidth) * 0.5f);
 
         private void Awake()
         {
+            CaptureBaseY();
             if (overlayGroup != null && !IsTransitioning)
             {
                 overlayGroup.alpha = 0f;
@@ -52,13 +54,12 @@ namespace BusJam
 
         public void PlayStartupLoading(Action onReadyToReveal, Action onCompleted = null)
         {
-            KillSequence();
+            KillTransitions();
             IsTransitioning = true;
             gameObject.SetActive(true);
 
             if (titleLabel != null) titleLabel.text = "BUS JAM";
             if (subtitleLabel != null) subtitleLabel.text = "LOADING...";
-            SetProgress(0f);
 
             if (overlayGroup != null)
             {
@@ -68,13 +69,15 @@ namespace BusJam
             }
             if (cardRect != null) cardRect.localScale = Vector3.one * 0.92f;
 
+            StartVehicleLoop();
+
             _sequence = DOTween.Sequence().SetUpdate(true).SetLink(gameObject);
             if (cardRect != null)
                 _sequence.Join(cardRect.DOScale(1f, 0.32f).SetEase(Ease.OutBack));
 
-            _sequence.Join(DOTween.To(() => _progress, SetProgress, 1f, startupLoadDuration).SetEase(Ease.OutCubic));
+            _sequence.AppendInterval(startupLoadDuration);
             _sequence.AppendCallback(() => onReadyToReveal?.Invoke());
-            _sequence.AppendInterval(startupHoldDuration);
+            _sequence.AppendInterval(0.12f);
             if (overlayGroup != null)
                 _sequence.Append(overlayGroup.DOFade(0f, fadeOutDuration).SetEase(Ease.InOutQuad));
             _sequence.OnComplete(() => FinishTransition(onCompleted));
@@ -84,13 +87,12 @@ namespace BusJam
         {
             if (IsTransitioning) return;
 
-            KillSequence();
+            KillTransitions();
             IsTransitioning = true;
             gameObject.SetActive(true);
 
             if (titleLabel != null) titleLabel.text = FormatLevelBanner(zeroBasedLevelIndex);
             if (subtitleLabel != null) subtitleLabel.text = "GET READY!";
-            SetProgress(0f);
 
             if (overlayGroup != null)
             {
@@ -100,6 +102,8 @@ namespace BusJam
             }
             if (cardRect != null) cardRect.localScale = Vector3.one * 0.88f;
 
+            StartVehicleLoop();
+
             _sequence = DOTween.Sequence().SetUpdate(true).SetLink(gameObject);
             if (overlayGroup != null)
                 _sequence.Join(overlayGroup.DOFade(1f, fadeInDuration).SetEase(Ease.OutQuad));
@@ -107,37 +111,69 @@ namespace BusJam
                 _sequence.Join(cardRect.DOScale(1f, fadeInDuration + 0.06f).SetEase(Ease.OutBack));
 
             _sequence.AppendCallback(() => onMidpointLoad?.Invoke());
-            _sequence.Append(DOTween.To(() => _progress, SetProgress, 1f, levelSweepDuration).SetEase(Ease.OutCubic));
-            _sequence.AppendInterval(0.08f);
+            _sequence.AppendInterval(levelHoldDuration);
             if (overlayGroup != null)
                 _sequence.Append(overlayGroup.DOFade(0f, fadeOutDuration).SetEase(Ease.InOutQuad));
             _sequence.OnComplete(() => FinishTransition(onCompleted));
         }
 
-        private void SetProgress(float value)
+        private void CaptureBaseY()
         {
-            _progress = ComputeProgressFill(value);
-            if (progressFill != null)
+            if (!_baseYCaptured && vehicleBadgeRect != null)
             {
-                var rt = progressFill.rectTransform;
-                rt.anchorMax = new Vector2(_progress, rt.anchorMax.y);
+                _vehicleBaseY = vehicleBadgeRect.anchoredPosition.y;
+                _baseYCaptured = true;
             }
-            if (percentLabel != null)
-                percentLabel.text = FormatPercent(_progress);
+        }
 
-            if (busBadgeRect != null && progressTrack != null)
+        private void StartVehicleLoop()
+        {
+            StopVehicleLoop();
+            if (vehicleBadgeRect == null) return;
+
+            CaptureBaseY();
+            float trackW = vehicleTrack != null && vehicleTrack.rect.width > 0f ? vehicleTrack.rect.width : 580f;
+            float badgeW = vehicleBadgeRect.rect.width > 0f ? vehicleBadgeRect.rect.width : 128f;
+            float halfSpan = ComputeVehicleHalfSpan(trackW, badgeW);
+
+            vehicleBadgeRect.anchoredPosition = new Vector2(-halfSpan, _vehicleBaseY);
+            vehicleBadgeRect.localScale = Vector3.one;
+
+            _vehicleLoop = DOTween.Sequence().SetUpdate(true).SetLink(gameObject);
+            _vehicleLoop.AppendCallback(() => vehicleBadgeRect.localScale = Vector3.one);
+            _vehicleLoop.Append(vehicleBadgeRect.DOAnchorPosX(halfSpan, vehicleLegDuration).SetEase(Ease.InOutSine));
+            _vehicleLoop.AppendCallback(() => vehicleBadgeRect.localScale = new Vector3(-1f, 1f, 1f));
+            _vehicleLoop.Append(vehicleBadgeRect.DOAnchorPosX(-halfSpan, vehicleLegDuration).SetEase(Ease.InOutSine));
+            _vehicleLoop.SetLoops(-1, LoopType.Restart);
+
+            if (vehicleBobHeight > 0f && vehicleBobDuration > 0f)
             {
-                float trackWidth = progressTrack.rect.width;
-                if (trackWidth > 0f)
-                {
-                    float x = (_progress - 0.5f) * trackWidth;
-                    busBadgeRect.anchoredPosition = new Vector2(x, busBadgeRect.anchoredPosition.y);
-                }
+                _vehicleBob = vehicleBadgeRect
+                    .DOAnchorPosY(_vehicleBaseY + vehicleBobHeight, vehicleBobDuration)
+                    .SetEase(Ease.InOutSine)
+                    .SetLoops(-1, LoopType.Yoyo)
+                    .SetUpdate(true)
+                    .SetLink(gameObject);
+            }
+        }
+
+        private void StopVehicleLoop()
+        {
+            _vehicleLoop?.Kill();
+            _vehicleLoop = null;
+            _vehicleBob?.Kill();
+            _vehicleBob = null;
+            if (vehicleBadgeRect != null)
+            {
+                vehicleBadgeRect.localScale = Vector3.one;
+                if (_baseYCaptured)
+                    vehicleBadgeRect.anchoredPosition = new Vector2(vehicleBadgeRect.anchoredPosition.x, _vehicleBaseY);
             }
         }
 
         private void FinishTransition(Action onCompleted)
         {
+            StopVehicleLoop();
             IsTransitioning = false;
             if (overlayGroup != null)
             {
@@ -149,20 +185,21 @@ namespace BusJam
             onCompleted?.Invoke();
         }
 
-        private void KillSequence()
+        private void KillTransitions()
         {
             _sequence?.Kill();
             _sequence = null;
+            StopVehicleLoop();
         }
 
         private void OnDisable()
         {
-            KillSequence();
+            KillTransitions();
         }
 
         private void OnDestroy()
         {
-            KillSequence();
+            KillTransitions();
         }
     }
 }
